@@ -1,0 +1,21 @@
+import nextEnv from "@next/env";
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+import { spawn } from "node:child_process";
+
+nextEnv.loadEnvConfig(process.cwd());
+const { DB_HOST: host, DB_USER: user, DB_NAME: database } = process.env;
+const backupFile = process.argv[2];
+if (!host || !user || !database || !backupFile) throw new Error("Gunakan: npm run db:restore -- <file-backup.sql> dengan DB_* di .env.local.");
+if (!/^localhost$|^127(?:\.\d{1,3}){3}$|^::1$/.test(host) || database !== "yogyakarta_tourism") throw new Error("Restore dibatasi ke MySQL lokal dan DB_NAME=yogyakarta_tourism.");
+const prompt = createInterface({ input: stdin, output: stdout });
+const answer = await prompt.question("Restore akan menimpa data di yogyakarta_tourism. Ketik yogyakarta_tourism untuk melanjutkan: ");
+prompt.close();
+if (answer !== "yogyakarta_tourism") throw new Error("Restore dibatalkan.");
+const binary = process.env.MYSQL_PATH || (process.platform === "darwin" ? "/Applications/MAMP/Library/bin/mysql80/bin/mysql" : "mysql");
+const child = spawn(binary, ["--host", host, "--port", process.env.DB_PORT || "3306", "--user", user, database], { env: { ...process.env, MYSQL_PWD: process.env.DB_PASSWORD || "" }, stdio: ["pipe", "inherit", "inherit"] });
+createReadStream(backupFile).pipe(child.stdin);
+const exitCode = await new Promise((resolve, reject) => { child.on("error", reject); child.on("close", resolve); });
+if (exitCode !== 0) throw new Error(`mysql restore berhenti dengan kode ${exitCode}.`);
+console.log("Restore selesai.");

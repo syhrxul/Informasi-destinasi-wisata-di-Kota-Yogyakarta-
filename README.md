@@ -14,16 +14,14 @@ Backend dan frontend dikembangkan terpisah. Backend menggunakan Next.js Route Ha
 ## Tahapan pengembangan backend
 
 1. **Fondasi API** — aplikasi Next.js terpisah dan endpoint health-check.
-2. **Model dan penyimpanan destinasi** — finalisasi pilihan database, skema destinasi, konfigurasi lokal, dan data awal.
-3. **Direktori destinasi** — pencarian, filter, detail destinasi, validasi parameter, dan kontrak API.
-4. **Preferensi dan rekomendasi** — validasi input minat, anggaran, durasi, aksesibilitas; rekomendasi awal yang dapat dijelaskan dan menghormati batas biaya/waktu.
-5. **Rute dan itinerary** — susun/ubah itinerary dan hitung estimasi biaya/durasi; integrasi peta menunggu pemilihan penyedia serta definisi sumber datanya.
-6. **Pengelolaan data** — pembaruan data destinasi dengan proses verifikasi staf. Peran pengelola yang lebih luas memerlukan keputusan alur persetujuan.
-7. **Keamanan, integrasi, dan rilis** — autentikasi staf, izin berbasis peran, pencatatan audit, pembatasan laju, konfigurasi lingkungan, dokumentasi deployment dan pemeriksaan operasional.
+2. **Katalog dan rekomendasi** — koneksi MySQL, skema destinasi, pencarian/filter/detail, validasi preferensi, dan rekomendasi yang menjelaskan alasan serta menerapkan batas anggaran, durasi, aksesibilitas, alternatif, dan kampung wisata.
+3. **Perjalanan dan akun** — autentikasi, peran pengguna, itinerary privat, estimasi biaya/durasi, analitik, audit, administrasi pengguna, dan konfigurasi integrasi peta.
+4. **Operasional destinasi** — CRUD oleh staf, penugasan pengelola, pengajuan perubahan dan alur verifikasi oleh staf.
+5. **Operasional sistem** — backup/restore database lokal dan pemeriksaan kesehatan layanan.
 
-Fitur dasbor statistik dan administrasi infrastruktur tercantum pada dokumen kebutuhan yang lebih lama, tetapi spesifikasi P17 terbaru menetapkannya sebagai kebutuhan stakeholder, bukan bagian inti MVP. Fitur tersebut tidak dimasukkan ke tahap inti tanpa keputusan kelompok.
+Tahap 2 backend sekarang mencakup logika lintas semua peran yang disebutkan dokumen: wisatawan, pengelola destinasi, staf Dinas, kepala Dinas, dan administrator sistem. Dasbor dan administrasi sistem memang fitur stakeholder di P17, bukan MVP utama; implementasi dasar peran tersebut disediakan untuk menghubungkan semua alur sesuai permintaan.
 
-## Status tahap 1
+## Tahap 1 — fondasi API
 
 Endpoint `GET /api/v1/health` memeriksa bahwa proses aplikasi API aktif. Respons `database: not_configured` berarti koneksi basis data belum disiapkan dan endpoint ini tidak memvalidasi kesehatan database.
 
@@ -34,11 +32,78 @@ npm install
 npm run dev
 ```
 
-Lalu akses `http://localhost:3000/api/v1/health`.
+Lalu akses `http://localhost:3001/api/v1/health`. Backend menggunakan port `3001` agar terpisah dari port frontend development `3000`.
+
+## Tahap 2 — MySQL dan katalog destinasi
+
+Konfigurasi lokal MAMP (kredensial pengembangan saja):
+
+```bash
+cp backend/.env.example backend/.env.local
+cd backend
+npm install
+npm run db:migrate
+```
+
+Sesuaikan `DB_USER` dan `DB_PASSWORD` dengan MySQL lokal Anda. Migrasi membuat database `yogyakarta_tourism` jika belum ada, lalu tabel katalog, akun/peran, sesi, penugasan pengelola, permintaan perubahan, itinerary, analitik, audit, dan integrasi peta. Tidak ada destinasi contoh yang ditambahkan karena sumber dataset resmi belum ditetapkan. Jam buka disimpan sebagai JSON mingguan, misalnya `{"monday":[{"open":"09:00","close":"17:00"}]}`; hari yang tidak diketahui dibiarkan tanpa properti dan hari tutup diwakili array kosong. Endpoint health-check mengembalikan HTTP 503 sampai MySQL pada database tersebut dapat dihubungi.
+
+Endpoint inti tahap 2:
+
+- `GET /api/v1/destinations` — cari/filter direktori; menerima `q`, `category`, `kind`, `location`, `minPrice`, `maxPrice`, `facility`, `accessibility`, `openNow`, `page`, dan `limit`.
+- `GET /api/v1/destinations/{slug}` — detail destinasi yang sudah dipublikasikan dan diverifikasi.
+- `POST /api/v1/recommendations` — input minat, batas anggaran/waktu, dan kebutuhan aksesibilitas; hasil hanya berisi data yang memenuhi batas tersebut.
+
+## Alur peran dan endpoint
+
+Sesi memakai cookie `HttpOnly`, token acak tersimpan dalam bentuk hash, masa aktif 12 jam, dan sandi disimpan dengan `scrypt`. Pendaftaran publik hanya membuat wisatawan; peran internal dibuat administrator. Semua API berada di bawah `/api/v1`.
+
+| Peran | Alur utama | Endpoint |
+|---|---|---|
+| Wisatawan | Daftar/masuk, cari, minta rekomendasi, susun itinerary milik sendiri | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `GET/POST /itineraries`, `GET/PATCH/DELETE /itineraries/{id}`, `PUT /itineraries/{id}/stops` |
+| Pengelola destinasi | Mengirim usulan destinasi baru/perubahan untuk ditinjau; hanya dapat mengubah destinasi yang ditugaskan | `POST /management/change-requests`, `GET /management/change-requests` |
+| Staf Dinas | Mengelola kategori dan destinasi, menugaskan pengelola, menyetujui/menolak usulan | `GET/POST /staff/destinations`, `PUT/DELETE /staff/destinations/{id}`, `GET/POST /categories`, `POST /management/destination-managers`, `PATCH /management/change-requests/{id}` |
+| Kepala Dinas | Melihat tren minat, eksposur destinasi alternatif/kampung wisata, dan ringkasan pencarian | `GET /analytics/summary?days=30` |
+| Administrator sistem | Membuat/mengubah akun, melihat audit/kesehatan, menyimpan kunci peta terenkripsi | `GET/POST /admin/users`, `PATCH /admin/users/{id}`, `GET /admin/audit-logs`, `GET /admin/system/health`, `GET/PUT /admin/map-integrations` |
+
+Staf yang menyetujui permintaan mengubah data katalog dan statusnya menjadi terbit/terverifikasi; data tersebut langsung tersedia untuk direktori, rekomendasi, dan itinerary. Penolakan menyimpan catatan peninjauan tanpa mengubah data publik. Pengelola hanya melihat pengajuannya sendiri, sementara staf dapat meninjau daftar seluruh permintaan. Setiap tindakan penting dicatat ke audit log. Kepala Dinas memiliki akses ringkasan analitik, sedangkan admin mengelola akun dan konfigurasi sistem.
+
+Untuk membuat akun administrator pertama, isi `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` (minimal 12 karakter), dan opsional `ADMIN_BOOTSTRAP_NAME` di `backend/.env.local`, jalankan `npm run admin:create` dari `backend/`, lalu segera hapus nilai bootstrap tersebut. Skrip menolak membuat akun bootstrap bila sudah ada administrator. Admin berikutnya dapat dibuat melalui API.
+
+### Itinerary dan peta
+
+Contoh membuat itinerary: `POST /api/v1/itineraries` dengan `{"title":"Wisata akhir pekan","startDate":"2026-11-28","endDate":"2026-11-29","dailyBudgetIdr":150000}`. Untuk menetapkan sekaligus mengurutkan perhentian, kirim `PUT /api/v1/itineraries/{id}/stops` dengan `{"destinationIds":["id-destinasi-1","id-destinasi-2"]}`. Maksimal 30 destinasi. Biaya tiket dan durasi dijumlahkan dari data katalog; jika ada nilai belum diketahui, total terkait bernilai `null`. Keduanya belum mencakup transportasi atau konsumsi. `routeStatus` tetap `map_provider_not_configured` sampai penyedia peta dipilih.
+
+Administrator dapat mengatur penyedia/kunci melalui endpoint map-integrations. Tetapkan `APP_ENCRYPTION_KEY` sebagai 64 karakter hex (buat dengan `openssl rand -hex 32`) di environment backend; kunci API disimpan terenkripsi AES-256-GCM dan tidak pernah dikembalikan oleh endpoint GET.
+
+### Backup lokal
+
+`npm run db:backup` membuat dump SQL lokal ke `backend/backups/` (direkomendasikan untuk dicadangkan dengan aman). Di macOS, skrip mencoba lokasi `mysqldump` MAMP; atur `MYSQLDUMP_PATH` bila berbeda. Restore menjalankan SQL dan menimpa isi database lokal proyek, jadi pastikan file backup benar sebelum menjalankan `npm run db:restore -- <file-backup.sql>`. Perintah meminta konfirmasi nama database dan dibatasi ke `localhost`/`127.0.0.1`/`::1` serta database `yogyakarta_tourism`; atur `MYSQL_PATH` untuk lokasi program `mysql` jika perlu. Operasi backup/restore dijalankan operator lokal setelah masuk sebagai admin sistem.
+
+Contoh body untuk `POST /api/v1/recommendations`:
+
+```json
+{
+  "interests": ["budaya", "sejarah"],
+  "maxBudgetIdr": 50000,
+  "maxDurationMinutes": 180,
+  "accessibilityRequirements": ["step-free"],
+  "limit": 10
+}
+```
+
+Slug minat harus cocok dengan kategori yang sudah dimasukkan ke database. Contoh di atas hanya menunjukkan bentuk request, bukan kategori atau data wisata yang sudah tersedia.
+
+Bobot awal rekomendasi: 100 poin per kategori minat yang cocok, bonus 30 untuk kampung wisata, bonus 20 untuk destinasi alternatif, lalu bonus kecil untuk biaya dan durasi yang lebih hemat. Hasil menjelaskan kecocokan kategori, biaya, waktu, dan label alternatif/kampung wisata. Aturan ini dapat ditinjau ulang dengan data evaluasi nanti; bukan model yang sudah divalidasi lapangan.
+
+## Kinerja dan pengukuran
+
+Target proposal T5 adalah waktu muat halaman maksimal 2 detik dan respons rekomendasi/rute maksimal 3 detik. Backend mengurangi baca berulang dengan cache lokal 30 detik (maksimal 256 hasil, dibersihkan saat staf mengubah katalog atau kategori), indeks komposit untuk katalog dan analitik, pemilihan kandidat rekomendasi lewat data ringkas sebelum mengambil detail, serta satu query batch untuk mencatat event rekomendasi.
+
+Pemeriksaan lokal pada 26 November 2026 memakai MySQL MAMP dan 5.002 destinasi sintetis sementara, 40 request serial setelah pemanasan, mengonsumsi seluruh body respons. Respons rekomendasi mendapat p95 14,1 ms saat cache belum terisi dan 14,2 ms untuk preferensi berulang; direktori mendapat p95 20,7 ms saat filter/halaman belum tersimpan dan 13,3 ms untuk halaman berulang. Data pengukuran sementara sudah dihapus. Angka ini mengukur backend lokal dalam mode development, bukan hasil Lighthouse, produksi, atau ribuan pengguna bersamaan. Belum ada halaman frontend implementasi di folder `frontend/`, dan penyedia peta belum dipilih; target waktu muat halaman dan rute belum bisa dinyatakan tercapai. Uji beban JMeter dan Lighthouse tetap diperlukan pada frontend serta server deployment.
 
 ## Acuan spesifikasi dan keputusan terbuka
 
-Spesifikasi P17 menetapkan lima fitur MVP: direktori destinasi, preferensi perjalanan, rekomendasi personal, rute/itinerary, dan pengelolaan destinasi. Pilihan DBMS, metode/bobot algoritma, sumber dataset, penyedia peta, cara menghitung biaya/waktu, dan alur persetujuan perubahan destinasi masih perlu diputuskan.
+Spesifikasi P17 menetapkan lima fitur MVP: direktori destinasi, preferensi perjalanan, rekomendasi personal, rute/itinerary, dan pengelolaan destinasi. Pilihan DBMS telah ditetapkan ke MySQL lokal dan algoritma awal berbasis aturan yang dapat dijelaskan; sumber dataset, penyedia peta, cara menghitung biaya/waktu, dan alur persetujuan perubahan destinasi masih perlu diputuskan.
 
 Dokumen proyek lainnya memberikan target awal seperti waktu respons rekomendasi maksimal 3 detik dan 500 pengguna bersamaan pada rencana komunikasi. Ini adalah target yang direncanakan, belum merupakan hasil pengujian atau kapasitas yang terukur. Angka batas anggaran pada dokumen berbeda; RAB terlampir berjumlah Rp250 juta, sementara template memberi batas maksimum Rp275 juta dan WBS mencantumkan Rp250 juta. Perbedaan tersebut tidak mengubah perilaku aplikasi.
 

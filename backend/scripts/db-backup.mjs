@@ -1,0 +1,24 @@
+import nextEnv from "@next/env";
+import { mkdir } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
+
+nextEnv.loadEnvConfig(process.cwd());
+const { DB_HOST: host, DB_USER: user, DB_NAME: database } = process.env;
+if (!host || !user || !database) throw new Error("DB_HOST, DB_USER, DB_NAME wajib dikonfigurasi.");
+const safe = (value) => value.replace(/[^a-zA-Z0-9_.-]/g, "_");
+const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+const outputDir = join(dirname(fileURLToPath(import.meta.url)), "..", "backups");
+await mkdir(outputDir, { recursive: true });
+const output = join(outputDir, `${safe(database)}-${timestamp}.sql`);
+const binary = process.env.MYSQLDUMP_PATH || (process.platform === "darwin" ? "/Applications/MAMP/Library/bin/mysql80/bin/mysqldump" : "mysqldump");
+const args = ["--host", host, "--port", process.env.DB_PORT || "3306", "--user", user, "--single-transaction", "--routines", "--triggers", database];
+const child = spawn(binary, args, { env: { ...process.env, MYSQL_PWD: process.env.DB_PASSWORD || "" }, stdio: ["ignore", "pipe", "inherit"] });
+const file = await import("node:fs").then(({ createWriteStream }) => createWriteStream(output, { mode: 0o600 }));
+child.stdout.pipe(file);
+const exitCode = await new Promise((resolve, reject) => { child.on("error", reject); child.on("close", resolve); });
+await new Promise((resolve, reject) => { file.on("finish", resolve); file.on("error", reject); });
+if (exitCode !== 0) throw new Error(`mysqldump berhenti dengan kode ${exitCode}; periksa program dan koneksi MySQL.`);
+console.log(`Backup lokal dibuat: ${output}`);
