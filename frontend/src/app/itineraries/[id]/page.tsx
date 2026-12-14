@@ -351,13 +351,13 @@ export default function ItineraryWorkspacePage({
                       className="flex items-center justify-between gap-4 rounded-xl border border-[#E7E5E0] bg-white p-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#9A3412] text-xs font-bold text-[#FAF9F6] tabular-nums">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-[#FAF9F6] tabular-nums">
                           {stop.sequenceNumber}
                         </span>
                         <div className="min-w-0">
                           <Link
                             href={`/destinations/${stop.slug}`}
-                            className="text-sm font-semibold text-[#1C1917] hover:text-[#9A3412] truncate block"
+                            className="text-sm font-semibold text-[#1C1917] hover:text-primary truncate block"
                           >
                             {stop.name}
                           </Link>

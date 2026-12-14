@@ -128,7 +128,7 @@ export default function ItinerariesPage() {
           </div>
         ) : !user ? (
           <div className="rounded-xl border border-dashed border-[#E7E5E0] bg-white p-10 text-center space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F2EFE9] text-[#9A3412]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F2EFE9] text-primary">
               <Lock className="h-5 w-5" strokeWidth={1.6} />
             </div>
             <div className="space-y-1">

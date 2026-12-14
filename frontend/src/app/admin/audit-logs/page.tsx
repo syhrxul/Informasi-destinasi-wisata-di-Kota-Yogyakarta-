@@ -151,7 +151,7 @@ export default function AdminAuditLogsPage() {
           </DialogHeader>
           {selectedLog && (
             <div className="space-y-3 text-xs">
-              <p className="font-mono text-[#9A3412]">{selectedLog.action}</p>
+              <p className="font-mono text-primary">{selectedLog.action}</p>
               <pre className="max-h-72 overflow-auto rounded-lg border border-[#E7E5E0] bg-[#FAF9F6] p-3 font-mono text-xs text-[#1C1917]">
                 {JSON.stringify(
                   safeParseJson<Record<string, unknown>>(

@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412]/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
   {
     variants: {
       variant: {
-        default: "bg-[#9A3412] text-[#FAF9F6] hover:bg-[#7C2D12]",
+        default: "bg-primary text-[#FAF9F6] hover:bg-primary-hover",
         destructive: "bg-[#B91C1C] text-white hover:bg-[#991B1B]",
         outline:
           "border border-[#E7E5E0] bg-white text-[#1C1917] hover:bg-[#F2EFE9]",
         secondary: "bg-[#F2EFE9] text-[#1C1917] hover:bg-[#E7E5E0]",
         ghost: "text-[#1C1917] hover:bg-[#F2EFE9]",
-        link: "text-[#9A3412] underline-offset-4 hover:underline",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",

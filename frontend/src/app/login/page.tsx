@@ -99,7 +99,7 @@ export default function LoginPage() {
             Belum punya akun?{" "}
             <Link
               href="/register"
-              className="font-medium text-[#9A3412] hover:underline"
+              className="font-medium text-primary hover:underline"
             >
               Daftar di sini
             </Link>
@@ -112,46 +112,52 @@ export default function LoginPage() {
       </div>
 
       {/* Right: Editorial Panel */}
-      <Reveal className="hidden lg:flex flex-col justify-between border-l border-[#E7E5E0] bg-[#EEF1F8] p-10 xl:p-14">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#9A3412]">
+      <Reveal className="grain relative isolate hidden lg:flex flex-col justify-between overflow-hidden bg-ink p-10 text-[#FBF4E8] xl:p-14">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="orb -right-20 -top-20 h-80 w-80 bg-primary-glow/30" />
+          <div className="orb -bottom-24 left-0 h-72 w-72 bg-kunyit/20" />
+          <div className="batik-kawung absolute inset-0 text-[#F3C77A] opacity-[0.06]" />
+        </div>
+
+        <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F3C77A]">
           <Compass className="h-4 w-4" strokeWidth={1.6} />
           <span>Kota Yogyakarta</span>
         </div>
 
         <div className="w-full max-w-xl space-y-6">
-          <div className="group relative overflow-hidden rounded-2xl border border-white/70 bg-[#ddd2c3] shadow-[0_18px_45px_rgba(49,42,61,.12)]">
+          <div className="group relative overflow-hidden rounded-[24px] border border-white/15 bg-[#1b130e] shadow-[0_24px_60px_rgba(0,0,0,.45)]">
             <div className="relative aspect-[16/9] overflow-hidden">
               <img src="/images/taman-sari-yogyakarta.jpg" alt="Taman Sari, kawasan bersejarah di Yogyakarta" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1d1918]/70 via-transparent to-[#1d1918]/10" />
-              <span className="absolute left-4 top-4 rounded-full border border-white/60 bg-[#fffaf2]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.14em] text-[#7c3d24] backdrop-blur-sm">Jejak Pusaka</span>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+              <span className="absolute left-4 top-4 rounded-full border border-white/25 bg-black/45 px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#F3C77A] backdrop-blur-md">Jejak Pusaka</span>
               <div className="absolute bottom-4 left-5 text-white">
                 <p className="font-serif text-3xl">Taman Sari</p>
                 <p className="mt-1 text-xs text-white/80">Warisan yang menyimpan banyak cerita</p>
               </div>
             </div>
           </div>
-          <blockquote className="font-serif text-2xl font-normal leading-snug text-[#1C1917] xl:text-3xl">
+          <blockquote className="font-serif text-2xl font-normal leading-snug text-[#FBF4E8] xl:text-3xl">
             &ldquo;Setiap sudut Yogyakarta menyimpan cerita pusaka, keramahan
             kampung wisata, dan ketenangan yang layak dinikmati tanpa
             tergesa.&rdquo;
           </blockquote>
-          <div className="rounded-xl border border-white/80 bg-white/65 px-4 py-3 text-sm text-[#6B655E]">
-            <p className="font-medium text-[#1C1917]">Portal Terpadu JogjaLoka</p>
+          <div className="rounded-2xl border border-white/12 bg-white/[0.05] px-4 py-3.5 text-sm text-[#E9D8BF]/75 backdrop-blur-md">
+            <p className="font-medium text-[#FBF4E8]">Portal Terpadu JogjaLoka</p>
             <p>Eksplorasi terverifikasi &amp; penyusunan rute perjalanan</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 border-t border-[#E7E5E0] pt-6 text-xs text-[#6B655E]">
+        <div className="grid grid-cols-3 gap-4 border-t border-white/12 pt-6 text-xs text-[#E9D8BF]/65">
           <div>
-            <p className="font-medium text-[#1C1917]">Cagar Budaya</p>
+            <p className="font-medium text-[#FBF4E8]">Cagar Budaya</p>
             <p>Informasi resmi</p>
           </div>
           <div>
-            <p className="font-medium text-[#1C1917]">Desa Wisata</p>
+            <p className="font-medium text-[#FBF4E8]">Desa Wisata</p>
             <p>Kearifan lokal</p>
           </div>
           <div>
-            <p className="font-medium text-[#1C1917]">Peta Spasial</p>
+            <p className="font-medium text-[#FBF4E8]">Peta Spasial</p>
             <p>Rute terarah</p>
           </div>
         </div>

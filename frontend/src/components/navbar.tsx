@@ -13,7 +13,9 @@ import {
   MapPin,
   ArrowRight,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Logo } from "@/components/ui/logo";
+import { PaletteSwitcher } from "@/components/palette-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,6 +47,14 @@ export function Navbar() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Destination[]>([]);
   const [searching, setSearching] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -94,13 +104,20 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#E7E5E0] bg-[#FAF9F6]/95 backdrop-blur-sm">
+      <header
+        className={cn(
+          "sticky top-0 z-40 border-b transition-all duration-300 backdrop-blur-md",
+          scrolled
+            ? "border-[#E7E5E0] bg-[#FAF9F6]/90 shadow-[0_8px_30px_-18px_rgba(28,25,23,0.18)]"
+            : "border-[#E7E5E0]/80 bg-[#FAF9F6]/95"
+        )}
+      >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Logo size="md" />
           </div>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Navigasi utama">
+          <nav className="hidden md:flex items-center gap-1 rounded-full border border-[#E7E5E0]/80 bg-white/70 p-1" aria-label="Navigasi utama">
             {NAV_LINKS.map((item) => {
               const active =
                 item.href === "/"
@@ -111,27 +128,36 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                    "relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                     active
-                      ? "bg-[#FFF7ED] text-[#9A3412]"
-                      : "text-[#6B655E] hover:bg-[#F2EFE9] hover:text-[#1C1917]"
+                      ? "text-primary"
+                      : "text-[#6B655E] hover:text-[#1C1917]"
                   )}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-full bg-primary-soft ring-1 ring-primary/15"
+                    />
+                  )}
                   {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <PaletteSwitcher />
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-[#E7E5E0] bg-white px-3 py-1.5 text-sm text-[#6B655E] transition-colors hover:border-[#D6D3CD] hover:text-[#1C1917] cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#E7E5E0] bg-white px-3.5 py-1.5 text-sm text-[#6B655E] transition-colors hover:border-primary/40 hover:text-[#1C1917] cursor-pointer"
             >
               <Search className="h-4 w-4" strokeWidth={1.6} />
               <span>Cari destinasi...</span>
-              <kbd className="ml-2 rounded border border-[#E7E5E0] bg-[#FAF9F6] px-1.5 py-0.5 font-mono text-[10px] text-[#9C948B]">
+              <kbd className="ml-1.5 rounded-full border border-[#E7E5E0] bg-[#FAF9F6] px-2 py-0.5 font-mono text-[10px] text-[#9C948B]">
                 Ctrl+K
               </kbd>
             </button>
@@ -149,7 +175,7 @@ export function Navbar() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-2">
-                    <User className="h-4 w-4 text-[#9A3412]" strokeWidth={1.6} />
+                    <User className="h-4 w-4 text-primary" strokeWidth={1.6} />
                     <span className="max-w-[120px] truncate">{user.fullName}</span>
                   </Button>
                 </DropdownMenuTrigger>
@@ -217,7 +243,7 @@ export function Navbar() {
                     className={cn(
                       "rounded-lg px-3 py-2 text-sm font-medium",
                       active
-                        ? "bg-[#FFF7ED] text-[#9A3412]"
+                        ? "bg-primary-soft text-primary"
                         : "text-[#6B655E] hover:bg-[#F2EFE9]"
                     )}
                   >
