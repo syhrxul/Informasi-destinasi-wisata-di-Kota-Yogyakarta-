@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
+import { SmoothScroll } from "@/components/smooth-scroll";
+import { paletteInitScript } from "@/lib/palette";
+import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -36,9 +39,15 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${newsreader.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: paletteInitScript }} />
+      </head>
       <body className="min-h-screen bg-[#FAF9F6] text-[#1C1917] antialiased">
+        <SmoothScroll>
+        <ScrollProgress />
         <AuthProvider>
           {children}
           <Toaster
@@ -52,6 +61,7 @@ export default function RootLayout({
             }}
           />
         </AuthProvider>
+        </SmoothScroll>
       </body>
     </html>
   );

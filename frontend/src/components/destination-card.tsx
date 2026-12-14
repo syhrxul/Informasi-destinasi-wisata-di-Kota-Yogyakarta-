@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Plus, Check } from "lucide-react";
+import { MapPin, Plus, Check, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TiltCard } from "@/components/ui/motion-kit";
 import {
   Dialog,
   DialogContent,
@@ -181,7 +182,7 @@ export function AddToItineraryModal({
                     {item.stopCount} destinasi tersimpan
                   </p>
                 </div>
-                <span className="text-xs font-medium text-[#9A3412] shrink-0">
+                <span className="text-xs font-medium text-primary shrink-0">
                   {addingId === item.id ? "Menyimpan..." : "+ Pilih"}
                 </span>
               </button>
@@ -198,11 +199,13 @@ export function DestinationCard({
   onHover,
   onAddItinerary,
   reasonLine,
+  featured = false,
 }: {
   destination: Destination;
   onHover?: (id: string | null) => void;
   onAddItinerary?: (dest: Destination) => void;
   reasonLine?: string;
+  featured?: boolean;
 }) {
   const categories = safeParseJson<Destination["categories"]>(
     destination.categories,
@@ -215,63 +218,81 @@ export function DestinationCard({
     : null;
 
   return (
-    <article
-      onMouseEnter={() => onHover?.(destination.id)}
-      onMouseLeave={() => onHover?.(null)}
-      className="group soft-lift flex flex-col overflow-hidden rounded-xl border border-[#E7E5E0] bg-white transition-colors hover:border-[#D6D3CD]"
-    >
-      <Link
-        href={`/destinations/${destination.slug}`}
-        className="relative aspect-[16/10] w-full overflow-hidden bg-[#F2EFE9] block"
+    <TiltCard max={featured ? 3.5 : 5} className="h-full rounded-[22px]">
+      <article
+        onMouseEnter={() => onHover?.(destination.id)}
+        onMouseLeave={() => onHover?.(null)}
+        className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#E7E5E0] bg-white shadow-[0_8px_30px_-18px_rgba(28,25,23,0.18)] transition-all duration-300 hover:border-primary/30 hover:shadow-[0_22px_50px_-22px_rgba(28,25,23,0.28)]"
       >
-        <DestinationImage
-          photoUrls={destination.photoUrls}
-          name={destination.name}
-          categoryName={categories[0]?.name}
-          className="h-full w-full transition-transform duration-300 group-hover:scale-[1.02]"
-        />
-      </Link>
-
-      <div className="flex flex-1 flex-col justify-between p-4 space-y-2.5 bg-white">
-        <div className="space-y-1.5">
-          {reasonLine && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-[#15803D] line-clamp-1">
-              <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-              <span className="truncate">{reasonLine}</span>
-            </p>
+        <Link
+          href={`/destinations/${destination.slug}`}
+          className={cn(
+            "relative w-full overflow-hidden bg-[#F2EFE9] block",
+            featured ? "aspect-[16/11]" : "aspect-[16/10]"
           )}
+        >
+          <DestinationImage
+            photoUrls={destination.photoUrls}
+            name={destination.name}
+            categoryName={categories[0]?.name}
+            className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
           {!reasonLine && badge && (
-            <Badge variant={badge.variant}>{badge.label}</Badge>
+            <div className="absolute left-3.5 top-3.5">
+              <Badge variant={badge.variant} className="shadow-sm backdrop-blur-sm">
+                {badge.label}
+              </Badge>
+            </div>
           )}
-          <Link href={`/destinations/${destination.slug}`} className="block">
-            <h3 className="text-base font-semibold text-[#1C1917] line-clamp-1 group-hover:text-[#9A3412] transition-colors">
-              {destination.name}
-            </h3>
-          </Link>
-          <p className="text-[13px] text-[#6B655E] line-clamp-1">
-            {formatShortAddress(destination.address)} &bull;{" "}
-            {formatDuration(destination.visitDurationMinutes)}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[#F2EFE9] pt-2.5">
-          <span className="text-sm font-semibold tabular-nums text-[#1C1917]">
-            {formatIdr(destination.ticketPriceIdr)}
+          <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#1C1917] opacity-0 shadow-sm backdrop-blur-sm transition-all duration-300 translate-y-2 group-hover:translate-y-0 group-hover:opacity-100">
+            <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
           </span>
-          {onAddItinerary && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => onAddItinerary(destination)}
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
-              Itinerary
-            </Button>
-          )}
+        </Link>
+
+        <div className={cn("flex flex-1 flex-col justify-between bg-white", featured ? "p-5 sm:p-6 space-y-3" : "p-4 space-y-2.5")}>
+          <div className="space-y-1.5">
+            {reasonLine && (
+              <p className="flex items-center gap-1.5 text-xs font-medium text-[#15803D] line-clamp-1">
+                <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                <span className="truncate">{reasonLine}</span>
+              </p>
+            )}
+            <Link href={`/destinations/${destination.slug}`} className="block">
+              <h3
+                className={cn(
+                  "text-[#1C1917] line-clamp-1 group-hover:text-primary transition-colors",
+                  featured ? "font-serif text-2xl font-medium tracking-tight" : "text-base font-semibold"
+                )}
+              >
+                {destination.name}
+              </h3>
+            </Link>
+            <p className="text-[13px] text-[#6B655E] line-clamp-1">
+              {formatShortAddress(destination.address)} &bull;{" "}
+              {formatDuration(destination.visitDurationMinutes)}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#F2EFE9] pt-3">
+            <span className="text-sm font-semibold tabular-nums text-[#1C1917]">
+              {formatIdr(destination.ticketPriceIdr)}
+            </span>
+            {onAddItinerary && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 rounded-full px-3 text-xs transition-all hover:border-primary hover:bg-primary hover:text-white"
+                onClick={() => onAddItinerary(destination)}
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+                Itinerary
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </TiltCard>
   );
 }

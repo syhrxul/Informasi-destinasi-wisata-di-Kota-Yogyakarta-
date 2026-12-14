@@ -1,3 +1,10 @@
+import {
+  DEMO_CATEGORIES,
+  demoGetDestinationBySlug,
+  demoListDestinations,
+  demoRecommend,
+} from "@/lib/demo-data";
+
 export type UserRole =
   | "tourist"
   | "destination_manager"
@@ -304,6 +311,11 @@ function humanizeErrorCode(code: string): string {
   return map[code] ?? code;
 }
 
+function isBackendOfflineError(err: unknown): boolean {
+  if (err instanceof ApiError) return err.status >= 500;
+  return true;
+}
+
 export const api = {
   auth: {
     me: () => request<{ user: AuthUser }>("/api/v1/auth/me"),
@@ -324,7 +336,14 @@ export const api = {
   },
 
   categories: {
-    list: () => request<{ items: DestinationCategory[] }>("/api/v1/categories"),
+    list: async () => {
+      try {
+        return await request<{ items: DestinationCategory[] }>("/api/v1/categories");
+      } catch (err) {
+        if (isBackendOfflineError(err)) return { items: DEMO_CATEGORIES };
+        throw err;
+      }
+    },
     create: (name: string, slug: string) =>
       request<DestinationCategory>("/api/v1/categories", {
         method: "POST",
@@ -333,7 +352,7 @@ export const api = {
   },
 
   destinations: {
-    list: (filters: DestinationFilters = {}) => {
+    list: async (filters: DestinationFilters = {}) => {
       const params = new URLSearchParams();
       if (filters.q) params.set("q", filters.q);
       if (filters.category) params.set("category", filters.category);
@@ -347,18 +366,38 @@ export const api = {
       if (filters.page) params.set("page", String(filters.page));
       if (filters.limit) params.set("limit", String(filters.limit));
       const qs = params.toString();
-      return request<DestinationListResponse>(`/api/v1/destinations${qs ? `?${qs}` : ""}`);
+      try {
+        return await request<DestinationListResponse>(`/api/v1/destinations${qs ? `?${qs}` : ""}`);
+      } catch (err) {
+        if (isBackendOfflineError(err)) return demoListDestinations(filters);
+        throw err;
+      }
     },
-    getBySlug: (slug: string) =>
-      request<Destination>(`/api/v1/destinations/${encodeURIComponent(slug)}`),
+    getBySlug: async (slug: string) => {
+      try {
+        return await request<Destination>(`/api/v1/destinations/${encodeURIComponent(slug)}`);
+      } catch (err) {
+        if (isBackendOfflineError(err)) {
+          const found = demoGetDestinationBySlug(slug);
+          if (found) return found;
+        }
+        throw err;
+      }
+    },
   },
 
   recommendations: {
-    recommend: (prefs: TravelPreferences) =>
-      request<RecommendationResponse>("/api/v1/recommendations", {
-        method: "POST",
-        body: JSON.stringify(prefs),
-      }),
+    recommend: async (prefs: TravelPreferences) => {
+      try {
+        return await request<RecommendationResponse>("/api/v1/recommendations", {
+          method: "POST",
+          body: JSON.stringify(prefs),
+        });
+      } catch (err) {
+        if (isBackendOfflineError(err)) return demoRecommend(prefs);
+        throw err;
+      }
+    },
   },
 
   itineraries: {

@@ -14,13 +14,13 @@ export function JogloPinIcon({ className }: { className?: string }) {
       viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0 text-primary", className)}
       aria-hidden="true"
     >
       {/* Atap Joglo */}
       <path
         d="M16 4L12.5 9.5L6 13.5H26L19.5 9.5L16 4Z"
-        stroke="#9A3412"
+        stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -28,7 +28,7 @@ export function JogloPinIcon({ className }: { className?: string }) {
       {/* Pin Lokasi */}
       <path
         d="M8.5 13.5V17.5C8.5 22.5 16 28 16 28C16 28 23.5 22.5 23.5 17.5V13.5"
-        stroke="#9A3412"
+        stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -36,7 +36,7 @@ export function JogloPinIcon({ className }: { className?: string }) {
       {/* Lengkungan Gerbang Terbuka */}
       <path
         d="M13 21V17.5C13 15.8431 14.3431 14.5 16 14.5C17.6569 14.5 19 15.8431 19 17.5V21"
-        stroke="#9A3412"
+        stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"

@@ -143,7 +143,7 @@ export default function ManagementChangeRequestsPage() {
               className={cn(
                 "rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                 statusFilter === tab.value
-                  ? "bg-[#FFF7ED] text-[#9A3412]"
+                  ? "bg-primary-soft text-primary"
                   : "text-[#6B655E] hover:bg-[#F2EFE9]"
               )}
             >

@@ -143,7 +143,7 @@ export default function DestinationDetailPage({
               </nav>
 
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge dotColor="#9A3412">
+                <StatusBadge dotColor="var(--primary)">
                   {destination.kind === "tourism_village"
                     ? "Desa Wisata"
                     : "Objek Wisata"}
@@ -165,48 +165,65 @@ export default function DestinationDetailPage({
 
               {destination.address && (
                 <p className="flex items-center gap-1.5 text-sm text-[#6B655E]">
-                  <MapPin className="h-4 w-4 text-[#9A3412] shrink-0" strokeWidth={1.6} />
+                  <MapPin className="h-4 w-4 text-primary shrink-0" strokeWidth={1.6} />
                   <span>{destination.address}</span>
                 </p>
               )}
             </div>
 
-            {/* Bento Gallery */}
-            <div className="grid gap-3 md:grid-cols-12">
+            {/* Editorial Photo Showcase (Single Hero or Multi-Photo Bento) */}
+            {photos.length <= 1 ? (
               <button
                 type="button"
                 onClick={() => photos[0] && setLightboxUrl(photos[0])}
-                className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[#E7E5E0] bg-[#F2EFE9] md:col-span-8 md:aspect-[16/9] cursor-pointer"
+                className="group relative block aspect-[16/9] w-full overflow-hidden rounded-[26px] border border-[#E7E5E0] bg-[#1C1917] shadow-[0_24px_60px_-28px_rgba(28,25,23,0.35)] md:aspect-[21/9] cursor-pointer"
               >
                 <DestinationImage
                   photoUrls={photos}
                   name={destination.name}
                   categoryName={categories[0]?.name}
+                  className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+                {photos[0] && (
+                  <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md transition-colors group-hover:bg-primary">
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    Perbesar foto
+                  </span>
+                )}
               </button>
-              <div className="grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-1">
-                {[1, 2].map((idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => photos[idx] && setLightboxUrl(photos[idx])}
-                    className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[#E7E5E0] bg-[#F2EFE9] cursor-pointer"
-                  >
-                    {photos[idx] ? (
+            ) : (
+              <div className="grid gap-3 md:grid-cols-12">
+                <button
+                  type="button"
+                  onClick={() => photos[0] && setLightboxUrl(photos[0])}
+                  className="group relative aspect-[16/10] overflow-hidden rounded-[22px] border border-[#E7E5E0] bg-[#F2EFE9] md:col-span-8 md:aspect-[16/9] cursor-pointer"
+                >
+                  <DestinationImage
+                    photoUrls={photos}
+                    name={destination.name}
+                    categoryName={categories[0]?.name}
+                    className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </button>
+                <div className="grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-1">
+                  {photos.slice(1, 3).map((url, idx) => (
+                    <button
+                      key={url}
+                      type="button"
+                      onClick={() => setLightboxUrl(url)}
+                      className="group relative aspect-[16/10] overflow-hidden rounded-[22px] border border-[#E7E5E0] bg-[#F2EFE9] cursor-pointer"
+                    >
                       <img
-                        src={photos[idx]}
-                        alt={`${destination.name} ${idx + 1}`}
-                        className="h-full w-full object-cover"
+                        src={url}
+                        alt={`${destination.name} ${idx + 2}`}
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-[#9C948B]">
-                        Galeri {idx + 1}
-                      </div>
-                    )}
-                  </button>
-                ))}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 2 Column Content */}
             <div className="grid gap-8 lg:grid-cols-12">
@@ -237,7 +254,7 @@ export default function DestinationDetailPage({
                             href={`/destinations?category=${encodeURIComponent(
                               cat.slug
                             )}`}
-                            className="rounded-md border border-[#E7E5E0] bg-white px-3 py-1 text-xs font-medium text-[#6B655E] hover:text-[#9A3412]"
+                            className="rounded-md border border-[#E7E5E0] bg-white px-3 py-1 text-xs font-medium text-[#6B655E] hover:text-primary"
                           >
                             {cat.name}
                           </Link>

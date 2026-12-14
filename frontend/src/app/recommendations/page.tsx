@@ -119,15 +119,25 @@ export default function RecommendationsPage() {
       <Navbar />
 
       <main className="page-enter mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-        <div className="editorial-panel surface-sogan max-w-3xl px-6 py-6 sm:px-8 sm:py-7">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[.16em] text-primary">Perjalanan yang terasa milikmu</p>
-          <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-            Rekomendasi Sesuai Gaya Perjalananmu
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Atur anggaran, waktu luang, dan preferensi suasana untuk mendapatkan
-            saran destinasi terbaik di Kota Yogyakarta.
-          </p>
+        <div className="grain relative isolate overflow-hidden rounded-[28px] bg-ink px-6 py-8 text-[#FBF4E8] sm:px-10 sm:py-10">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div className="orb -right-16 -top-16 h-64 w-64 bg-primary-glow/35" />
+            <div className="batik-kawung absolute inset-0 text-[#F3C77A] opacity-[0.06]" />
+          </div>
+          <div className="max-w-2xl space-y-3">
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[.2em] text-[#F3C77A]">
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+              Perjalanan yang terasa milikmu
+            </p>
+            <h1 className="font-serif text-3xl font-medium tracking-tight text-[#FBF4E8] sm:text-4xl">
+              Rekomendasi Sesuai{" "}
+              <span className="text-gilded italic">Gaya Perjalananmu</span>
+            </h1>
+            <p className="text-sm leading-relaxed text-[#E9D8BF]/75 sm:text-base">
+              Atur anggaran, waktu luang, dan preferensi suasana untuk mendapatkan
+              saran destinasi terbaik di Kota Yogyakarta.
+            </p>
+          </div>
         </div>
 
         {/* Preferences Panel */}
@@ -156,7 +166,7 @@ export default function RecommendationsPage() {
                           className={cn(
                             "rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                             selected
-                              ? "border-primary bg-[#FFF7ED] text-primary"
+                              ? "border-primary bg-primary-soft text-primary"
                               : "border-border bg-background text-muted-foreground hover:bg-muted"
                           )}
                         >

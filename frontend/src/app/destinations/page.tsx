@@ -179,7 +179,7 @@ function DestinationsContent() {
               className={cn(
                 "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                 !category && kind === "all" && !onlyAlternative
-                  ? "border-[#9A3412] bg-[#FFF7ED] text-[#9A3412]"
+                  ? "border-primary bg-primary-soft text-primary"
                   : "border-[#E7E5E0] bg-white text-[#6B655E] hover:bg-[#F2EFE9]"
               )}
             >
@@ -197,7 +197,7 @@ function DestinationsContent() {
                 className={cn(
                   "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                   category === cat.slug
-                    ? "border-[#9A3412] bg-[#FFF7ED] text-[#9A3412]"
+                    ? "border-primary bg-primary-soft text-primary"
                     : "border-[#E7E5E0] bg-white text-[#6B655E] hover:bg-[#F2EFE9]"
                 )}
               >
@@ -215,7 +215,7 @@ function DestinationsContent() {
               className={cn(
                 "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                 kind === "attraction"
-                  ? "border-[#9A3412] bg-[#FFF7ED] text-[#9A3412]"
+                  ? "border-primary bg-primary-soft text-primary"
                   : "border-[#E7E5E0] bg-white text-[#6B655E] hover:bg-[#F2EFE9]"
               )}
             >
@@ -231,7 +231,7 @@ function DestinationsContent() {
               className={cn(
                 "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                 kind === "tourism_village"
-                  ? "border-[#9A3412] bg-[#FFF7ED] text-[#9A3412]"
+                  ? "border-primary bg-primary-soft text-primary"
                   : "border-[#E7E5E0] bg-white text-[#6B655E] hover:bg-[#F2EFE9]"
               )}
             >

@@ -94,9 +94,9 @@ export default function LeafletMap({
       const isNumbered = typeof m.sequenceNumber === "number";
 
       const iconHtml = isNumbered
-        ? `<div style="width:28px;height:28px;border-radius:9999px;background:#9A3412;color:#FAF9F6;border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(28,25,23,0.25);">${m.sequenceNumber}</div>`
+        ? `<div style="width:28px;height:28px;border-radius:9999px;background:var(--primary);color:#FAF9F6;border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(28,25,23,0.25);">${m.sequenceNumber}</div>`
         : isHighlighted
-        ? `<div style="width:20px;height:20px;border-radius:9999px;background:#9A3412;border:2.5px solid #FFFFFF;transform:scale(1.15);box-shadow:0 2px 8px rgba(154,52,18,0.45);"></div>`
+        ? `<div style="width:20px;height:20px;border-radius:9999px;background:var(--primary);border:2.5px solid #FFFFFF;transform:scale(1.15);box-shadow:0 2px 8px rgba(154,52,18,0.45);"></div>`
         : `<div style="width:14px;height:14px;border-radius:9999px;background:#FFFFFF;border:2.5px solid #1C1917;box-shadow:0 1px 4px rgba(28,25,23,0.25);"></div>`;
 
       const icon = L.divIcon({
@@ -113,7 +113,7 @@ export default function LeafletMap({
       const detailLink = m.slug
         ? `<a href="/destinations/${encodeURIComponent(
             m.slug
-          )}" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#9A3412;text-decoration:none;">Lihat Detail &rarr;</a>`
+          )}" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:var(--primary);text-decoration:none;">Lihat Detail &rarr;</a>`
         : "";
 
       marker.bindPopup(

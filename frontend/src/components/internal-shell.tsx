@@ -115,7 +115,7 @@ export function InternalShell({
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAF9F6] p-6">
         <div className="max-w-md w-full rounded-xl border border-[#E7E5E0] bg-white p-8 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF7ED] text-[#9A3412]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
             <Activity className="h-6 w-6" strokeWidth={1.6} />
           </div>
           <h1 className="font-serif text-2xl font-medium text-[#1C1917]">
@@ -179,7 +179,7 @@ export function InternalShell({
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "bg-[#FFF7ED] text-[#9A3412]"
+                    ? "bg-primary-soft text-primary"
                     : "text-[#6B655E] hover:bg-[#F2EFE9] hover:text-[#1C1917]"
                 )}
               >
