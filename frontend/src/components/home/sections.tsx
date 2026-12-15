@@ -40,6 +40,13 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "kuliner-heritage": UtensilsCrossed,
 };
 
+const CATEGORY_IMAGES: Record<string, string> = {
+  "cagar-budaya": "/images/taman-sari-yogyakarta.jpg",
+  "desa-wisata": "/images/kampung-pusaka-kotagede.jpg",
+  museum: "/images/museum-benteng-vredeburg.jpg",
+  "kuliner-heritage": "/images/pasar-beringharjo.jpg",
+};
+
 const SPAN_CLASS: Record<number, string> = {
   1: "",
   2: "lg:col-span-2",
@@ -84,7 +91,7 @@ export function CategoryBento({
             const isHero = i === 0;
             const isLast = i === n - 1 && n > 1;
             const tone = TONES[PALETTE_ORDER[i % PALETTE_ORDER.length]];
-            const image = SHOWCASE.find((s) => s.label === cat.name)?.image ?? SHOWCASE[0].image;
+            const image = CATEGORY_IMAGES[cat.slug] ?? SHOWCASE[0].image;
             const count = counts[cat.slug];
 
             return (

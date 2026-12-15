@@ -46,6 +46,12 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: paletteInitScript }} />
       </head>
       <body className="min-h-screen bg-[#FAF9F6] text-[#1C1917] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
+        >
+          Lewati ke konten utama
+        </a>
         <SmoothScroll>
         <ScrollProgress />
         <AuthProvider>
