@@ -269,26 +269,36 @@ function HeroCollage() {
       </motion.div>
 
       {/* Foto kecil kanan atas */}
-      <motion.div style={reduce ? undefined : l2} className="absolute right-0 top-1 w-[30%]">
+      <motion.div style={reduce ? undefined : l2} className="absolute right-0 top-1 w-[31%]">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: -30, rotate: 14 }}
-          animate={{ opacity: 1, y: 0, rotate: 6 }}
+          animate={{ opacity: 1, y: 0, rotate: 5 }}
           transition={{ duration: 1.1, delay: 0.7, ease: EASE }}
-          className="overflow-hidden rounded-2xl border-4 border-[#FBF4E8] shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]"
+          className="group overflow-hidden rounded-2xl border-4 border-[#FBF4E8] bg-[#FBF4E8] shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]"
         >
-          <img src={top.image} alt={top.name} className="aspect-[4/5] w-full object-cover" />
+          <Link href={`/destinations/${top.slug}`} className="relative block">
+            <img src={top.image} alt={`${top.name} — ${top.label}`} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2.5 pb-2 pt-6 text-[11px] font-medium text-white">
+              {top.name}
+            </span>
+          </Link>
         </motion.div>
       </motion.div>
 
       {/* Foto kecil kiri atas */}
-      <motion.div style={reduce ? undefined : l3} className="absolute left-0 top-0 w-[26%]">
+      <motion.div style={reduce ? undefined : l3} className="absolute left-0 top-0 w-[27%]">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: -24, rotate: -14 }}
-          animate={{ opacity: 1, y: 0, rotate: -6 }}
+          animate={{ opacity: 1, y: 0, rotate: -5 }}
           transition={{ duration: 1.1, delay: 0.85, ease: EASE }}
-          className="overflow-hidden rounded-2xl border-4 border-[#FBF4E8] shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]"
+          className="group overflow-hidden rounded-2xl border-4 border-[#FBF4E8] bg-[#FBF4E8] shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]"
         >
-          <img src={bottom.image} alt={bottom.name} className="aspect-square w-full object-cover" />
+          <Link href={`/destinations/${bottom.slug}`} className="relative block">
+            <img src={bottom.image} alt={`${bottom.name} — ${bottom.label}`} className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2.5 pb-1.5 pt-5 text-[11px] font-medium text-white">
+              {bottom.name}
+            </span>
+          </Link>
         </motion.div>
       </motion.div>
 
