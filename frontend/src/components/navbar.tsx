@@ -15,7 +15,6 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { PaletteSwitcher } from "@/components/palette-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -195,8 +194,6 @@ export function Navbar() {
               </nav>
 
               <div className="flex items-center gap-2">
-                <PaletteSwitcher />
-
                 <motion.button
                   type="button"
                   whileHover={reduce ? undefined : { y: -1 }}

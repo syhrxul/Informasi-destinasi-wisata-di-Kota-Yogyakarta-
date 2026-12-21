@@ -74,10 +74,12 @@ export function AddToItineraryModal({
   destination,
   open,
   onOpenChange,
+  onAddGuest,
 }: {
   destination: Destination | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAddGuest?: (destination: Destination) => boolean;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -122,15 +124,38 @@ export function AddToItineraryModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tambahkan ke Itinerary</DialogTitle>
+          <DialogTitle>
+            {!user && onAddGuest
+              ? "Tambahkan ke Draf Itinerary"
+              : "Tambahkan ke Itinerary"}
+          </DialogTitle>
           <DialogDescription>
-            {destination
+            {!user && onAddGuest
+              ? destination
+                ? `Tambahkan ${destination.name} ke draf sementara Anda.`
+                : "Pilih destinasi untuk draf sementara."
+              : destination
               ? `Pilih rencana perjalanan untuk menambahkan ${destination.name}.`
               : "Pilih rencana perjalanan."}
           </DialogDescription>
         </DialogHeader>
 
-        {!user ? (
+        {!user && onAddGuest ? (
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-[#6B655E]">
+              Tambahkan ke draf itinerary di perangkat ini. Draf akan tersedia
+              selama 1 jam; masuk untuk menyimpannya ke akun.
+            </p>
+            <Button
+              className="w-full"
+              onClick={() => {
+                if (destination && onAddGuest(destination)) onOpenChange(false);
+              }}
+            >
+              Tambahkan ke Draf Itinerary
+            </Button>
+          </div>
+        ) : !user ? (
           <div className="space-y-4 pt-2">
             <p className="text-sm text-[#6B655E]">
               Masuk sebagai wisatawan terlebih dahulu untuk menyimpan destinasi ke
@@ -198,12 +223,14 @@ export function DestinationCard({
   destination,
   onHover,
   onAddItinerary,
+  addItineraryLabel = "Itinerary",
   reasonLine,
   featured = false,
 }: {
   destination: Destination;
   onHover?: (id: string | null) => void;
   onAddItinerary?: (dest: Destination) => void;
+  addItineraryLabel?: string;
   reasonLine?: string;
   featured?: boolean;
 }) {
@@ -292,7 +319,7 @@ export function DestinationCard({
                 onClick={() => onAddItinerary(destination)}
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                Itinerary
+                {addItineraryLabel}
               </Button>
             )}
           </div>

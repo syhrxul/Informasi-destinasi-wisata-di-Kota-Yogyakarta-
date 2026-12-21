@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS destinations (
   CONSTRAINT destinations_longitude_range CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
   CONSTRAINT destinations_coordinates_complete CHECK ((latitude IS NULL) = (longitude IS NULL)),
   CONSTRAINT destinations_visit_duration_positive CHECK (visit_duration_minutes IS NULL OR visit_duration_minutes > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS destination_categories (
   id char(36) NOT NULL DEFAULT (UUID()),
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS destination_categories (
   UNIQUE KEY destination_categories_name_unique (name),
   CONSTRAINT destination_categories_name_not_blank CHECK (length(trim(name)) > 0),
   CONSTRAINT destination_categories_slug_not_blank CHECK (length(trim(slug)) > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS destination_category_links (
   destination_id char(36) NOT NULL,
@@ -53,4 +53,4 @@ CREATE TABLE IF NOT EXISTS destination_category_links (
     FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE CASCADE,
   CONSTRAINT destination_category_links_category_fk
     FOREIGN KEY (category_id) REFERENCES destination_categories(id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

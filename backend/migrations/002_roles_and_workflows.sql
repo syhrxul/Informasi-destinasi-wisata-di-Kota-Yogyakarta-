@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   UNIQUE KEY users_email_unique (email),
   KEY users_role_status_idx (role, status),
   CONSTRAINT users_full_name_not_blank CHECK (length(trim(full_name)) > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS user_sessions (
   id char(36) NOT NULL DEFAULT (UUID()),
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   UNIQUE KEY user_sessions_token_hash_unique (token_hash),
   KEY user_sessions_user_expiry_idx (user_id, expires_at),
   CONSTRAINT user_sessions_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS destination_manager_assignments (
   user_id char(36) NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS destination_manager_assignments (
     FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE CASCADE,
   CONSTRAINT destination_manager_assignments_assigned_by_fk
     FOREIGN KEY (assigned_by_user_id) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS destination_change_requests (
   id char(36) NOT NULL DEFAULT (UUID()),
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS destination_change_requests (
     FOREIGN KEY (submitted_by_user_id) REFERENCES users(id) ON DELETE RESTRICT,
   CONSTRAINT destination_change_requests_reviewer_fk
     FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS itineraries (
   id char(36) NOT NULL DEFAULT (UUID()),
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS itineraries (
   KEY itineraries_owner_updated_idx (owner_user_id, updated_at),
   CONSTRAINT itineraries_owner_fk FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT itineraries_title_not_blank CHECK (length(trim(title)) > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS itinerary_stops (
   itinerary_id char(36) NOT NULL,
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS itinerary_stops (
   CONSTRAINT itinerary_stops_destination_fk
     FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE RESTRICT,
   CONSTRAINT itinerary_stops_sequence_positive CHECK (sequence_number > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS analytics_events (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS analytics_events (
   KEY analytics_events_destination_date_idx (destination_id, created_at),
   CONSTRAINT analytics_events_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT analytics_events_destination_fk FOREIGN KEY (destination_id) REFERENCES destinations(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   KEY audit_logs_actor_date_idx (actor_user_id, created_at),
   KEY audit_logs_entity_idx (entity_type, entity_id, created_at),
   CONSTRAINT audit_logs_actor_fk FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS map_integrations (
   provider enum('google_maps', 'mapbox') NOT NULL,
@@ -135,4 +135,4 @@ CREATE TABLE IF NOT EXISTS map_integrations (
   PRIMARY KEY (provider),
   CONSTRAINT map_integrations_updated_by_fk
     FOREIGN KEY (updated_by_user_id) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

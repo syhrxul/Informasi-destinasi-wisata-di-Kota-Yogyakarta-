@@ -1,13 +1,25 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, MapPin, Plus, ArrowRight, Lock } from "lucide-react";
+import {
+  Calendar,
+  Clock3,
+  MapPin,
+  Plus,
+  ArrowRight,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { EmptyState, ErrorState } from "@/components/state-blocks";
+import {
+  AddToItineraryModal,
+  DestinationCard,
+} from "@/components/destination-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,7 +33,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth-provider";
-import { api, type ItinerarySummary } from "@/lib/api";
+import { api, type Destination, type ItinerarySummary } from "@/lib/api";
+import {
+  clearGuestItinerary,
+  readGuestItinerary,
+  writeGuestItinerary,
+  type GuestItineraryDraft,
+} from "@/lib/guest-itinerary";
 import { formatDateId, formatIdr } from "@/lib/utils";
 
 export default function ItinerariesPage() {
@@ -37,6 +55,69 @@ export default function ItinerariesPage() {
   const [endDate, setEndDate] = useState("");
   const [dailyBudgetIdr, setDailyBudgetIdr] = useState("");
   const [creating, setCreating] = useState(false);
+  const importingGuestDraft = useRef(false);
+  const [guestDraft, setGuestDraft] = useState<GuestItineraryDraft | null>(null);
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [destinationsLoading, setDestinationsLoading] = useState(false);
+  const [destinationsError, setDestinationsError] = useState<string | null>(null);
+  const [selectedDestination, setSelectedDestination] =
+    useState<Destination | null>(null);
+
+  useEffect(() => {
+    try {
+      setGuestDraft(readGuestItinerary());
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Draf itinerary tidak dapat dibaca dari penyimpanan browser."
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!guestDraft) return;
+    const timeout = window.setTimeout(() => {
+      try {
+        const current = readGuestItinerary();
+        setGuestDraft(current);
+        if (!current) toast.info("Draf itinerary sementara telah kedaluwarsa.");
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Status draf itinerary tidak dapat diperbarui."
+        );
+      }
+    }, Math.max(0, guestDraft.expiresAt - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [guestDraft]);
+
+  useEffect(() => {
+    if (authLoading || user) return;
+    let active = true;
+    setDestinationsLoading(true);
+    setDestinationsError(null);
+    void api.destinations
+      .list({ limit: 24 })
+      .then((res) => {
+        if (active) setDestinations(res.items);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setDestinationsError(
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat daftar destinasi."
+        );
+      })
+      .finally(() => {
+        if (active) setDestinationsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const loadItineraries = useCallback(async () => {
     if (!user || user.role !== "tourist") {
@@ -60,10 +141,124 @@ export default function ItinerariesPage() {
   }, [user]);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (authLoading) return;
+    if (!user || user.role !== "tourist") {
       void loadItineraries();
+      return;
     }
-  }, [authLoading, loadItineraries]);
+    if (importingGuestDraft.current) return;
+
+    let draft: GuestItineraryDraft | null;
+    try {
+      draft = readGuestItinerary();
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Draf itinerary tidak dapat dibaca dari penyimpanan browser."
+      );
+      void loadItineraries();
+      return;
+    }
+
+    if (!draft?.saveRequested) {
+      void loadItineraries();
+      return;
+    }
+
+    importingGuestDraft.current = true;
+    setLoading(true);
+    void (async () => {
+      let itineraryId = draft.itineraryId;
+      if (!itineraryId) {
+        const created = await api.itineraries.create({ title: draft.title });
+        itineraryId = created.id;
+        draft = writeGuestItinerary({ ...draft, itineraryId });
+      }
+
+      await api.itineraries.replaceStops(
+        itineraryId,
+        draft.destinations.map((destination) => destination.id)
+      );
+      clearGuestItinerary();
+      toast.success("Draf itinerary berhasil disimpan ke akun Anda.");
+      router.replace(`/itineraries/${itineraryId}`);
+    })().catch((err: unknown) => {
+      importingGuestDraft.current = false;
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Draf itinerary gagal disimpan ke akun."
+      );
+      void loadItineraries();
+    });
+  }, [authLoading, loadItineraries, router, user]);
+
+  const addGuestDestination = (destination: Destination) => {
+    try {
+      const current = readGuestItinerary();
+      if (current?.destinations.some((item) => item.id === destination.id)) {
+        toast.info(`${destination.name} sudah ada di draf itinerary.`);
+        return false;
+      }
+      const next = writeGuestItinerary({
+        title: current?.title ?? "Jelajah Yogyakarta",
+        destinations: [
+          ...(current?.destinations ?? []),
+          { id: destination.id, name: destination.name, slug: destination.slug },
+        ],
+        saveRequested: current?.saveRequested ?? false,
+        ...(current?.itineraryId ? { itineraryId: current.itineraryId } : {}),
+      });
+      setGuestDraft(next);
+      toast.success(`${destination.name} ditambahkan ke draf itinerary.`);
+      return true;
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Destinasi tidak dapat ditambahkan ke draf itinerary."
+      );
+      return false;
+    }
+  };
+
+  const removeGuestDestination = (destinationId: string) => {
+    if (!guestDraft) return;
+    try {
+      setGuestDraft(
+        writeGuestItinerary({
+          ...guestDraft,
+          destinations: guestDraft.destinations.filter(
+            (destination) => destination.id !== destinationId
+          ),
+        })
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Destinasi tidak dapat dihapus dari draf itinerary."
+      );
+    }
+  };
+
+  const handleSaveGuestDraft = () => {
+    if (!guestDraft || guestDraft.destinations.length === 0) return;
+    try {
+      setGuestDraft(
+        writeGuestItinerary({ ...guestDraft, saveRequested: true })
+      );
+      toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan itinerary.");
+      router.push("/login");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Permintaan simpan itinerary tidak dapat disimpan."
+      );
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +268,22 @@ export default function ItinerariesPage() {
     }
     setCreating(true);
     try {
+      if (!user) {
+        const draft = writeGuestItinerary({
+          title: title.trim(),
+          destinations: [],
+          saveRequested: false,
+        });
+        setGuestDraft(draft);
+        setCreateOpen(false);
+        setTitle("");
+        setStartDate("");
+        setEndDate("");
+        setDailyBudgetIdr("");
+        toast.success("Draf itinerary sementara dibuat. Berlaku selama 1 jam.");
+        return;
+      }
+
       const budget =
         dailyBudgetIdr.trim() !== "" ? Number(dailyBudgetIdr) : null;
       const res = await api.itineraries.create({
@@ -105,19 +316,25 @@ export default function ItinerariesPage() {
         <div className="editorial-panel surface-leaf flex flex-wrap items-end justify-between gap-4 px-6 py-6 sm:px-7">
           <div className="space-y-1">
             <h1 className="font-serif text-3xl font-medium tracking-tight text-[#1C1917] sm:text-4xl">
-              Rencana Perjalanan Saya
+              {user ? "Rencana Perjalanan Saya" : "Susun Itinerary"}
             </h1>
             <p className="text-sm text-[#6B655E]">
-              Susun urutan destinasi dan pantau estimasi durasi serta anggaran
-              tiket Anda.
+              {user
+                ? "Susun urutan destinasi dan pantau estimasi durasi serta anggaran tiket Anda."
+                : "Buat itinerary sementara tanpa login. Draf tersimpan di browser selama 1 jam."}
             </p>
           </div>
-          {user?.role === "tourist" && (
+          {user?.role === "tourist" ? (
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               Buat Rencana Baru
             </Button>
-          )}
+          ) : !user && !guestDraft ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" strokeWidth={1.75} />
+              Buat Draf Tanpa Login
+            </Button>
+          ) : null}
         </div>
 
         {authLoading || loading ? (
@@ -127,27 +344,122 @@ export default function ItinerariesPage() {
             ))}
           </div>
         ) : !user ? (
-          <div className="rounded-xl border border-dashed border-[#E7E5E0] bg-white p-10 text-center space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F2EFE9] text-primary">
-              <Lock className="h-5 w-5" strokeWidth={1.6} />
-            </div>
-            <div className="space-y-1">
-              <h2 className="font-serif text-xl font-medium text-[#1C1917]">
-                Masuk untuk Menyimpan Rencana Perjalanan
-              </h2>
-              <p className="mx-auto max-w-md text-sm text-[#6B655E]">
-                Buat atau masuk ke akun wisatawan Anda untuk menyusun rute dan
-                menyimpan daftar destinasi favorit.
-              </p>
-            </div>
-            <div className="flex justify-center gap-3 pt-2">
-              <Button asChild>
-                <Link href="/login">Masuk</Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/register">Daftar Akun</Link>
-              </Button>
-            </div>
+          <div className="space-y-10">
+            <section className="rounded-2xl border border-[#E7E5E0] bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <div className="flex items-center gap-2 text-primary">
+                    <Clock3 className="h-4 w-4" strokeWidth={1.8} />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]">
+                      {guestDraft ? "Draf sementara" : "Perencana perjalanan"}
+                    </span>
+                  </div>
+                  <h2 className="mt-1 font-serif text-2xl font-medium text-[#1C1917]">
+                    {guestDraft?.title ?? "Mulai susun tanpa login"}
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B655E]">
+                    {guestDraft
+                      ? `${guestDraft.destinations.length} destinasi · Draf tersimpan di browser selama 1 jam.`
+                      : "Pilih destinasi di bawah untuk membuat draf itinerary. Draf akan tersimpan di browser selama 1 jam."}
+                  </p>
+                </div>
+                {guestDraft && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        try {
+                          clearGuestItinerary();
+                          setGuestDraft(null);
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error
+                              ? err.message
+                              : "Draf itinerary tidak dapat dihapus."
+                          );
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.7} />
+                      Hapus Draf
+                    </Button>
+                    <Button
+                      disabled={guestDraft.destinations.length === 0}
+                      onClick={handleSaveGuestDraft}
+                    >
+                      Masuk untuk Simpan
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {guestDraft && guestDraft.destinations.length > 0 && (
+                <ul className="mt-5 grid gap-2 border-t border-[#E7E5E0] pt-4 sm:grid-cols-2">
+                  {guestDraft.destinations.map((destination) => (
+                    <li
+                      key={destination.id}
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-3 py-2"
+                    >
+                      <Link
+                        href={`/destinations/${destination.slug}`}
+                        className="truncate text-sm font-medium text-[#1C1917] hover:text-primary"
+                      >
+                        {destination.name}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => removeGuestDestination(destination.id)}
+                        aria-label={`Hapus ${destination.name} dari draf`}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary"
+                      >
+                        <X className="h-4 w-4" strokeWidth={1.8} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section id="guest-destination-catalog" className="scroll-mt-24 space-y-5">
+              <div>
+                <h2 className="font-serif text-2xl font-medium text-[#1C1917]">
+                  Tambahkan Destinasi
+                </h2>
+                <p className="mt-1 text-sm text-[#6B655E]">
+                  Pilih destinasi untuk dimasukkan ke itinerary sementara Anda.
+                </p>
+              </div>
+              {destinationsError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#B91C1C]/20 bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]"
+                >
+                  {destinationsError}
+                </p>
+              )}
+              {destinationsLoading ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-72 rounded-xl" />
+                  ))}
+                </div>
+              ) : destinations.length > 0 ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {destinations.map((destination) => (
+                    <DestinationCard
+                      key={destination.id}
+                      destination={destination}
+                      onAddItinerary={setSelectedDestination}
+                      addItineraryLabel="Tambah ke Draf"
+                    />
+                  ))}
+                </div>
+              ) : !destinationsError ? (
+                <p className="rounded-xl border border-dashed border-[#E7E5E0] bg-white p-6 text-center text-sm text-[#6B655E]">
+                  Belum ada destinasi yang dapat ditambahkan.
+                </p>
+              ) : null}
+            </section>
           </div>
         ) : user.role !== "tourist" ? (
           <EmptyState
@@ -214,12 +526,25 @@ export default function ItinerariesPage() {
 
       <Footer />
 
+      <AddToItineraryModal
+        destination={selectedDestination}
+        open={Boolean(selectedDestination)}
+        onAddGuest={addGuestDestination}
+        onOpenChange={(open) => {
+          if (!open) setSelectedDestination(null);
+        }}
+      />
+
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Buat Rencana Perjalanan Baru</DialogTitle>
+            <DialogTitle>
+              {user ? "Buat Rencana Perjalanan Baru" : "Buat Draf Itinerary"}
+            </DialogTitle>
             <DialogDescription>
-              Berikan nama rencana dan rentang tanggal kunjungan Anda.
+              {user
+                ? "Berikan nama rencana dan rentang tanggal kunjungan Anda."
+                : "Beri nama draf itinerary. Destinasi dapat ditambahkan setelah draf dibuat."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 pt-2">
@@ -235,38 +560,42 @@ export default function ItinerariesPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="itin-start">Tanggal Mulai (Opsional)</Label>
-                <Input
-                  id="itin-start"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="itin-end">Tanggal Selesai (Opsional)</Label>
-                <Input
-                  id="itin-end"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-            </div>
+            {user && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="itin-start">Tanggal Mulai (Opsional)</Label>
+                    <Input
+                      id="itin-start"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="itin-end">Tanggal Selesai (Opsional)</Label>
+                    <Input
+                      id="itin-end"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                    />
+                  </div>
+                </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="itin-budget">Anggaran Harian (Rp, Opsional)</Label>
-              <Input
-                id="itin-budget"
-                type="number"
-                min={0}
-                value={dailyBudgetIdr}
-                onChange={(e) => setDailyBudgetIdr(e.target.value)}
-                placeholder="Contoh: 150000"
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="itin-budget">Anggaran Harian (Rp, Opsional)</Label>
+                  <Input
+                    id="itin-budget"
+                    type="number"
+                    min={0}
+                    value={dailyBudgetIdr}
+                    onChange={(e) => setDailyBudgetIdr(e.target.value)}
+                    placeholder="Contoh: 150000"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button
@@ -277,7 +606,11 @@ export default function ItinerariesPage() {
                 Batal
               </Button>
               <Button type="submit" disabled={creating}>
-                {creating ? "Menyimpan..." : "Buat Rencana"}
+                {creating
+                  ? "Menyimpan..."
+                  : user
+                  ? "Buat Rencana"
+                  : "Buat Draf"}
               </Button>
             </div>
           </form>

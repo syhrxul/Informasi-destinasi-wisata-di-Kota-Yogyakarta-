@@ -14,6 +14,10 @@ npm run build
 npm run lint
 ```
 
+Pengunjung dapat membuat itinerary sementara dan menambahkan destinasi dari
+landing page atau halaman Itinerary tanpa login. Draf tersimpan di browser
+selama 1 jam; masuk atau daftar sebagai wisatawan untuk menyimpannya ke akun.
+
 ## Data demo
 
 Dengan backend aktif dan akun admin tersedia:

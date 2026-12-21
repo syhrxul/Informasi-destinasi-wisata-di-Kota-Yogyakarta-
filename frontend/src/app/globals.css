@@ -72,38 +72,6 @@
   --primary-glow: #EA7A3B;
 }
 
-/* ---------- Variasi palet (dipilih lewat Palette Switcher di navbar) ---------- */
-[data-palette="nila"] {
-  --primary: #27408B;
-  --primary-hover: #1D3070;
-  --primary-soft: #EEF2FB;
-  --primary-glow: #6F8FE6;
-}
-[data-palette="gadung"] {
-  --primary: #4D6B1F;
-  --primary-hover: #3B5317;
-  --primary-soft: #F3F8EA;
-  --primary-glow: #9CC25A;
-}
-[data-palette="kunyit"] {
-  --primary: #A15C07;
-  --primary-hover: #7F4805;
-  --primary-soft: #FDF6E7;
-  --primary-glow: #F0B44C;
-}
-[data-palette="keraton"] {
-  --primary: #8E1B3A;
-  --primary-hover: #70142D;
-  --primary-soft: #FCEFF2;
-  --primary-glow: #E0607E;
-}
-html { transition: background-color 400ms ease; }
-html.palette-switching *,
-html.palette-switching *::before,
-html.palette-switching *::after {
-  transition: background-color 450ms ease, color 450ms ease, border-color 450ms ease, fill 450ms ease, stroke 450ms ease !important;
-}
-
 body {
   background-color: var(--background);
   color: var(--foreground);

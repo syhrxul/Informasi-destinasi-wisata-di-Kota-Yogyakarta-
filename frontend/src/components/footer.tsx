@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { JogloPinIcon } from "@/components/ui/logo";
-import { PALETTE_ORDER, TONES } from "@/lib/showcase";
 
 export function Footer() {
   return (
@@ -25,21 +24,6 @@ export function Footer() {
               Menghadirkan panduan pusaka budaya, desa wisata, dan destinasi
               alternatif yang terverifikasi.
             </p>
-            <div className="flex items-center gap-2 pt-1">
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#E9D8BF]/45">
-                Palet Batik
-              </span>
-              <span className="flex items-center gap-1.5">
-                {PALETTE_ORDER.map((t) => (
-                  <span
-                    key={t}
-                    title={TONES[t].label}
-                    className="h-3 w-3 rounded-full ring-1 ring-white/25"
-                    style={{ background: TONES[t].solid }}
-                  />
-                ))}
-              </span>
-            </div>
           </div>
 
           <div className="space-y-3 md:col-span-3">
