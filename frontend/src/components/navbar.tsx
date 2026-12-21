@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Search,
   Menu,
@@ -45,7 +45,6 @@ export function Navbar() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const reduce = useReducedMotion();
-  const { scrollY } = useScroll();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -55,9 +54,21 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 24);
-  });
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        setScrolled((prev) => (prev ? y > 12 : y > 36));
+        ticking = false;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -107,36 +118,37 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full transition-[padding] duration-300 ease-out pointer-events-none">
+      <header className="sticky top-0 z-40 h-16 w-full pointer-events-none">
+        {/* Latar full-width saat di paling atas — cross-fade opacity saja (0 reflow) */}
+        <div
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute inset-0 border-b border-[#E7E5E0]/80 bg-[#FAF9F6]/96 transition-opacity duration-300 ease-out",
+            scrolled ? "opacity-0" : "opacity-100"
+          )}
+        />
+
+        {/* Container lebar tetap — hanya animasi GPU transform (translate-y), 0 reflow */}
         <div
           className={cn(
-            "mx-auto transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-auto",
-            scrolled ? "max-w-6xl px-3 pt-2.5 sm:px-4" : "max-w-full px-0 pt-0"
+            "relative mx-auto h-full max-w-7xl px-3 sm:px-6 lg:px-8 pointer-events-auto transition-transform duration-300 ease-out will-change-transform",
+            scrolled ? "translate-y-2.5" : "translate-y-0"
           )}
         >
-          <motion.div
-            layout={!reduce}
-            transition={SPRING}
-            className={cn(
-              "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] backdrop-blur-xl",
-              scrolled
-                ? "rounded-2xl border border-[#E7E5E0]/90 bg-[#FAF9F6]/88 shadow-[0_14px_40px_-14px_rgba(28,25,23,0.2)]"
-                : "rounded-none border-b border-[#E7E5E0]/80 bg-[#FAF9F6]/95 shadow-none"
-            )}
-          >
+          <div className="relative h-full">
+            {/* Latar floating pill saat di-scroll — pure GPU opacity cross-fade */}
             <div
+              aria-hidden
               className={cn(
-                "mx-auto flex max-w-7xl items-center justify-between gap-4 transition-[height,padding] duration-300",
-                scrolled ? "h-14 px-4 sm:px-5" : "h-16 px-4 sm:px-6 lg:px-8"
+                "pointer-events-none absolute inset-0 rounded-2xl border border-[#E7E5E0]/90 bg-[#FAF9F6]/95 shadow-[0_12px_32px_-14px_rgba(28,25,23,0.18)] backdrop-blur-sm transition-opacity duration-300 ease-out",
+                scrolled ? "opacity-100" : "opacity-0"
               )}
-            >
-              <motion.div
-                whileHover={reduce ? undefined : { scale: 1.03 }}
-                whileTap={reduce ? undefined : { scale: 0.97 }}
-                className="flex items-center gap-6"
-              >
+            />
+
+            <div className="relative flex h-full items-center justify-between gap-4 px-3 sm:px-5">
+              <div className="flex items-center gap-6 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]">
                 <Logo size="md" />
-              </motion.div>
+              </div>
 
               <nav
                 className="hidden md:flex items-center gap-0.5 rounded-full border border-[#E7E5E0]/90 bg-white/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
@@ -327,7 +339,7 @@ export function Navbar() {
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
+          </div>
         </div>
       </header>
 
@@ -336,7 +348,7 @@ export function Navbar() {
           <DialogHeader className="sr-only">
             <DialogTitle>Cari Destinasi Yogyakarta</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSearchSubmit} className="border-b border-[#E7E5E0] p-3">
+          <form onSubmit={handleSearchSubmit} className="border-b border-[#E7E5E0] py-3 pl-3 pr-12">
             <div className="flex items-center gap-2">
               <Search className="h-4 w-4 text-[#6B655E] ml-1 shrink-0" strokeWidth={1.6} />
               <Input

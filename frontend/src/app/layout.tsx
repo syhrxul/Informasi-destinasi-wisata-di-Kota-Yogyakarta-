@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
-import { SmoothScroll } from "@/components/smooth-scroll";
 import { paletteInitScript } from "@/lib/palette";
 import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
@@ -26,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JogjaLoka — Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta",
+  title: "SapaJogja — Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta",
   description:
     "Temukan cagar budaya, desa wisata, hingga destinasi alternatif terverifikasi di Kota Yogyakarta dan susun rencana perjalanan Anda.",
 };
@@ -52,7 +51,6 @@ export default function RootLayout({
         >
           Lewati ke konten utama
         </a>
-        <SmoothScroll>
         <ScrollProgress />
         <AuthProvider>
           {children}
@@ -67,7 +65,6 @@ export default function RootLayout({
             }}
           />
         </AuthProvider>
-        </SmoothScroll>
       </body>
     </html>
   );
