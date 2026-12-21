@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
+import { ItineraryTrackerProvider } from "@/components/itinerary-tracker";
 import { paletteInitScript } from "@/lib/palette";
 import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
@@ -53,17 +54,19 @@ export default function RootLayout({
         </a>
         <ScrollProgress />
         <AuthProvider>
-          {children}
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              style: {
-                background: "#FFFFFF",
-                color: "#1C1917",
-                border: "1px solid #E7E5E0",
-              },
-            }}
-          />
+          <ItineraryTrackerProvider>
+            {children}
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                style: {
+                  background: "#FFFFFF",
+                  color: "#1C1917",
+                  border: "1px solid #E7E5E0",
+                },
+              }}
+            />
+          </ItineraryTrackerProvider>
         </AuthProvider>
       </body>
     </html>

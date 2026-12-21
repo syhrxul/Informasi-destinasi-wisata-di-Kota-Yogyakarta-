@@ -212,7 +212,7 @@ export default function ItineraryWorkspacePage({
           <div className="mx-auto max-w-xl py-12">
             <EmptyState
               title="Akses Terbatas"
-              description="Silakan masuk dengan akun wisatawan untuk membuka workspace itinerary."
+              description="Silakan masuk dengan akun wisatawan untuk membuka ruang kerja rencana perjalanan."
               actionLabel="Masuk"
               onAction={() => router.push("/login")}
             />

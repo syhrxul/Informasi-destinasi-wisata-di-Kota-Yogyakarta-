@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Plus, Check, ArrowUpRight } from "lucide-react";
+import { MapPin, Plus, Check, ArrowUpRight, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,11 +16,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth-provider";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
 import {
   api,
   type Destination,
   type ItinerarySummary,
 } from "@/lib/api";
+import { getReviewStats, REVIEWS_EVENT } from "@/lib/reviews";
 import {
   cn,
   formatDuration,
@@ -81,21 +83,29 @@ export function AddToItineraryModal({
 }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { isSaved, markSaved } = useItineraryTracker();
   const [itineraries, setItineraries] = useState<ItinerarySummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!open || !user || user.role !== "tourist") return;
     setLoading(true);
     api.itineraries
       .list()
       .then((res) => setItineraries(res.items))
       .catch((err) => {
-        toast.error(err instanceof Error ? err.message : "Gagal memuat daftar itinerary.");
+        toast.error(err instanceof Error ? err.message : "Gagal memuat daftar rencana perjalanan.");
       })
       .finally(() => setLoading(false));
   }, [open, user]);
+
+  const handleQuickLocalSave = () => {
+    if (!destination) return;
+    markSaved(destination.id);
+    toast.success(`${destination.name} ditambahkan ke Rencana Perjalanan.`);
+    onOpenChange(false);
+  };
 
   const handleSelectItinerary = async (itineraryId: string) => {
     if (!destination) return;
@@ -104,11 +114,13 @@ export function AddToItineraryModal({
       const detail = await api.itineraries.get(itineraryId);
       const currentIds = detail.stops.map((s) => s.destinationId);
       if (currentIds.includes(destination.id)) {
+        markSaved(destination.id);
         toast.info("Destinasi sudah ada di rencana perjalanan ini.");
         onOpenChange(false);
         return;
       }
       await api.itineraries.replaceStops(itineraryId, [...currentIds, destination.id]);
+      markSaved(destination.id);
       toast.success(`${destination.name} ditambahkan ke ${detail.title}.`);
       onOpenChange(false);
     } catch (err) {
@@ -118,26 +130,40 @@ export function AddToItineraryModal({
     }
   };
 
+  const alreadySaved = destination ? isSaved(destination.id) : false;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tambahkan ke Itinerary</DialogTitle>
+          <DialogTitle>Tambahkan ke Rencana Perjalanan</DialogTitle>
           <DialogDescription>
             {destination
-              ? `Pilih rencana perjalanan untuk menambahkan ${destination.name}.`
+              ? `Simpan ${destination.name} ke daftar kunjungan Anda di Kota Yogyakarta.`
               : "Pilih rencana perjalanan."}
           </DialogDescription>
         </DialogHeader>
 
-        {!user ? (
+        {alreadySaved ? (
           <div className="space-y-4 pt-2">
             <p className="text-sm text-[#6B655E]">
-              Masuk sebagai wisatawan terlebih dahulu untuk menyimpan destinasi ke
-              rencana perjalanan Anda.
+              Destinasi ini sudah tersimpan di rencana perjalanan Anda.
+            </p>
+            <Button onClick={() => router.push("/itineraries")} className="w-full">
+              Lihat Rencana Perjalanan
+            </Button>
+          </div>
+        ) : !user ? (
+          <div className="space-y-4 pt-2">
+            <Button onClick={handleQuickLocalSave} className="w-full">
+              <Plus className="h-4 w-4" strokeWidth={1.8} />
+              Simpan ke Rencana Cepat
+            </Button>
+            <p className="text-xs text-[#6B655E] text-center">
+              Atau masuk sebagai wisatawan untuk menyinkronkan rencana ke akun Anda:
             </p>
             <div className="flex gap-2">
-              <Button onClick={() => router.push("/login")} className="flex-1">
+              <Button variant="outline" onClick={() => router.push("/login")} className="flex-1">
                 Masuk
               </Button>
               <Button
@@ -151,7 +177,7 @@ export function AddToItineraryModal({
           </div>
         ) : user.role !== "tourist" ? (
           <p className="text-sm text-[#6B655E] py-2">
-            Penyusunan itinerary hanya tersedia untuk akun Wisatawan.
+            Penyusunan rencana perjalanan hanya tersedia untuk akun Wisatawan.
           </p>
         ) : loading ? (
           <p className="text-sm text-[#6B655E] py-4">Memuat rencana perjalanan...</p>
@@ -161,7 +187,7 @@ export function AddToItineraryModal({
               Anda belum memiliki rencana perjalanan. Buat rencana pertama Anda sekarang.
             </p>
             <Button onClick={() => router.push("/itineraries")} className="w-full">
-              Buka Halaman Itinerary
+              Buka Halaman Rencana
             </Button>
           </div>
         ) : (
@@ -207,6 +233,17 @@ export function DestinationCard({
   reasonLine?: string;
   featured?: boolean;
 }) {
+  const { isSaved } = useItineraryTracker();
+  const saved = isSaved(destination.id);
+  const [ratingStats, setRatingStats] = useState(() => getReviewStats(destination.slug));
+
+  useEffect(() => {
+    const sync = () => setRatingStats(getReviewStats(destination.slug));
+    sync();
+    window.addEventListener(REVIEWS_EVENT, sync);
+    return () => window.removeEventListener(REVIEWS_EVENT, sync);
+  }, [destination.slug]);
+
   const categories = safeParseJson<Destination["categories"]>(
     destination.categories,
     []
@@ -244,6 +281,12 @@ export function DestinationCard({
                 {badge.label}
               </Badge>
             </div>
+          )}
+          {ratingStats.count > 0 && (
+            <span className="absolute right-3.5 top-3.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+              <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B]" />
+              <span className="tabular-nums">{ratingStats.average.toFixed(1).replace(".", ",")}</span>
+            </span>
           )}
           <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#1C1917] opacity-0 shadow-sm backdrop-blur-sm transition-all duration-300 translate-y-2 group-hover:translate-y-0 group-hover:opacity-100">
             <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
@@ -288,11 +331,26 @@ export function DestinationCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-8 rounded-full px-3 text-xs transition-all hover:border-primary hover:bg-primary hover:text-white"
-                onClick={() => onAddItinerary(destination)}
+                disabled={saved}
+                className={cn(
+                  "h-8 rounded-full px-3 text-xs transition-all",
+                  saved
+                    ? "border-[#D6D3CD] bg-[#E7E5E0] text-[#78716C] opacity-100 cursor-not-allowed hover:bg-[#E7E5E0] hover:text-[#78716C]"
+                    : "hover:border-primary hover:bg-primary hover:text-white"
+                )}
+                onClick={() => !saved && onAddItinerary(destination)}
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                Itinerary
+                {saved ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                    Tersimpan
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    Rencana
+                  </>
+                )}
               </Button>
             )}
           </div>

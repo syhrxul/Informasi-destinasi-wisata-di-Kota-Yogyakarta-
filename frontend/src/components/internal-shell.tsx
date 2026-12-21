@@ -263,7 +263,7 @@ export function InternalShell({
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span>Workspace</span>
+            <span>Ruang Kerja</span>
             <ChevronRight className="h-3.5 w-3.5" />
             <span className="font-medium text-[#1C1917]">{breadcrumb}</span>
           </div>

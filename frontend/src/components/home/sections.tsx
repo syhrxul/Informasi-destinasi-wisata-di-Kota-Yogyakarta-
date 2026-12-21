@@ -300,7 +300,7 @@ export function ItineraryCta() {
           <div>
             <SectionHeading
               index="06"
-              eyebrow="Itinerary Planner"
+              eyebrow="Perencana Rute"
               dark
               title={
                 <>
@@ -336,7 +336,7 @@ export function ItineraryCta() {
                   href="/itineraries"
                   className="shine inline-flex h-12 items-center gap-2 rounded-full bg-primary px-7 font-semibold text-white transition-colors hover:bg-primary-hover"
                 >
-                  Mulai Susun Itinerary
+                  Mulai Susun Rencana
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </Link>
               </Magnetic>

@@ -286,7 +286,7 @@ export default function LoginPage() {
         {/* Bottom Footer */}
         <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-[#78716C]">
           <span>Dinas Pariwisata Kota Yogyakarta</span>
-          <span className="font-mono text-[11px] text-[#9C948B]">SapaJogja Portal v2</span>
+          <span className="font-mono text-[11px] text-[#9C948B]">Portal Resmi SapaJogja</span>
         </footer>
       </div>
 

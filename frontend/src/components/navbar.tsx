@@ -35,7 +35,7 @@ const NAV_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/destinations", label: "Destinasi" },
   { href: "/recommendations", label: "Rekomendasi" },
-  { href: "/itineraries", label: "Itinerary" },
+  { href: "/itineraries", label: "Rencana" },
 ];
 
 const SPRING = { type: "spring", stiffness: 360, damping: 32, mass: 0.7 } as const;
@@ -237,7 +237,7 @@ export function Navbar() {
                       {workspaceHref && (
                         <DropdownMenuItem onClick={() => router.push(workspaceHref)}>
                           <LayoutDashboard className="h-4 w-4 text-[#6B655E]" strokeWidth={1.6} />
-                          <span>Buka Workspace</span>
+                          <span>Buka Ruang Kerja</span>
                         </DropdownMenuItem>
                       )}
                       {user.role === "tourist" && (

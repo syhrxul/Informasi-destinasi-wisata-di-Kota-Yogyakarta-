@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Compass, Leaf } from "lucide-react";
+import { ArrowRight, Check, Compass, Leaf } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import {
@@ -11,6 +11,7 @@ import {
   DestinationCard,
   DestinationImage,
 } from "@/components/destination-card";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
 import { EmptyState, ErrorState } from "@/components/state-blocks";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +41,7 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 
 export default function HomePage() {
   const router = useRouter();
+  const { isSaved } = useItineraryTracker();
   const [searchText, setSearchText] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -217,13 +219,30 @@ export default function HomePage() {
                                   <span className="text-sm font-semibold tabular-nums text-foreground">
                                     {formatIdr(dest.ticketPriceIdr)}
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="rounded-full border border-[#E7E5E0] px-3 py-1.5 text-xs font-medium transition-all hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
-                                    onClick={() => setSelectedForItinerary(dest)}
-                                  >
-                                    + Itinerary
-                                  </button>
+                                  {(() => {
+                                    const saved = isSaved(dest.id);
+                                    return (
+                                      <button
+                                        type="button"
+                                        disabled={saved}
+                                        className={
+                                          saved
+                                            ? "inline-flex items-center gap-1 rounded-full border border-[#D6D3CD] bg-[#E7E5E0] px-3 py-1.5 text-xs font-medium text-[#78716C] cursor-not-allowed"
+                                            : "rounded-full border border-[#E7E5E0] px-3 py-1.5 text-xs font-medium transition-all hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
+                                        }
+                                        onClick={() => !saved && setSelectedForItinerary(dest)}
+                                      >
+                                        {saved ? (
+                                          <>
+                                            <Check className="h-3 w-3" strokeWidth={2.2} />
+                                            Tersimpan
+                                          </>
+                                        ) : (
+                                          "+ Rencana"
+                                        )}
+                                      </button>
+                                    );
+                                  })()}
                                 </div>
                               </div>
                             </article>

@@ -56,7 +56,7 @@ export default function AdminDashboardPage() {
       setHealth(healthData);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal memuat analitik dashboard."
+        err instanceof Error ? err.message : "Gagal memuat analitik dasbor."
       );
     } finally {
       setLoading(false);
@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
   return (
     <InternalShell
       allowedRoles={["tourism_head", "tourism_officer", "system_admin"]}
-      breadcrumb="Dashboard Admin"
+      breadcrumb="Dasbor Admin"
     >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -221,7 +221,7 @@ export default function AdminDashboardPage() {
                             health.status === "ok" ? "#15803D" : "#B91C1C"
                           }
                         >
-                          {health.status === "ok" ? "Healthy" : "Degraded"}
+                          {health.status === "ok" ? "Sehat" : "Terganggu"}
                         </StatusBadge>
                       </div>
                       <Separator />
