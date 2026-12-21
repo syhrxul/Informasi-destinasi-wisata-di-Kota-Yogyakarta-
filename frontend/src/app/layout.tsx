@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
-import { SmoothScroll } from "@/components/smooth-scroll";
 import { paletteInitScript } from "@/lib/palette";
 import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
@@ -26,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JogjaLoka — Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta",
+  title: "SapaJogja — Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta",
   description:
     "Temukan cagar budaya, desa wisata, hingga destinasi alternatif terverifikasi di Kota Yogyakarta dan susun rencana perjalanan Anda.",
 };
@@ -46,7 +45,12 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: paletteInitScript }} />
       </head>
       <body className="min-h-screen bg-[#FAF9F6] text-[#1C1917] antialiased">
-        <SmoothScroll>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
+        >
+          Lewati ke konten utama
+        </a>
         <ScrollProgress />
         <AuthProvider>
           {children}
@@ -61,7 +65,6 @@ export default function RootLayout({
             }}
           />
         </AuthProvider>
-        </SmoothScroll>
       </body>
     </html>
   );

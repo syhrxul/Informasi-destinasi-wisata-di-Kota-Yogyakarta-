@@ -17,7 +17,7 @@ export function Footer() {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <JogloPinIcon className="h-7 w-7 text-primary-glow" />
               <span className="font-serif text-2xl font-semibold tracking-tight text-[#FBF4E8]">
-                JogjaLoka
+                SapaJogja
               </span>
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-[#E9D8BF]/70">
@@ -90,7 +90,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-6 text-xs text-[#E9D8BF]/45 sm:flex-row sm:items-center">
-          <p>JogjaLoka — Dinas Pariwisata Kota Yogyakarta</p>
+          <p>SapaJogja — Dinas Pariwisata Kota Yogyakarta</p>
           <p>Data destinasi terkurasi &amp; terbuka untuk publik</p>
         </div>
       </div>

@@ -79,7 +79,7 @@ export default function AdminDashboardPage() {
               Ringkasan Analitik &amp; Kesehatan Sistem
             </h1>
             <p className="text-sm text-[#6B655E]">
-              Pantau tren pencarian wisatawan dan performa layanan JogjaLoka.
+              Pantau tren pencarian wisatawan dan performa layanan SapaJogja.
             </p>
           </div>
           <div className="w-44">

@@ -5,12 +5,9 @@ import {
   animate,
   motion,
   useInView,
-  useMotionTemplate,
-  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
 } from "motion/react";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +16,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /** Bar progres scroll tipis di atas halaman. */
 export function ScrollProgress() {
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.3 });
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 32, mass: 0.25 });
   return (
     <motion.div
       aria-hidden
@@ -52,9 +49,9 @@ export function SplitHeadline({
           <span key={i} aria-hidden className="inline-block overflow-hidden pb-[0.12em] align-top">
             <motion.span
               className={cn("inline-block", accent && accentClassName)}
-              initial={reduce ? false : { y: "110%", rotate: 4 }}
-              animate={{ y: "0%", rotate: 0 }}
-              transition={{ duration: 0.9, delay: delay + i * 0.07, ease: EASE }}
+              initial={reduce ? false : { y: "100%" }}
+              animate={{ y: "0%" }}
+              transition={{ duration: 0.65, delay: delay + i * 0.05, ease: EASE }}
             >
               {word}
               {i < words.length - 1 ? "\u00A0" : ""}
@@ -70,7 +67,7 @@ export function SplitHeadline({
 export function CountUp({
   to,
   suffix = "",
-  duration = 1.6,
+  duration = 1.2,
   className,
 }: {
   to: number;
@@ -79,13 +76,12 @@ export function CountUp({
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const inView = useInView(ref, { once: true, amount: 0.5 });
   const reduce = useReducedMotion();
-  const [value, setValue] = useState(0);
+  const [value, setValue] = useState(to);
 
   useEffect(() => {
-    if (!inView) return;
-    if (reduce) {
+    if (!inView || reduce) {
       setValue(to);
       return;
     }
@@ -105,51 +101,26 @@ export function CountUp({
   );
 }
 
-/** Elemen yang sedikit "tertarik" ke kursor. */
+/** Wrapper interaksi hover ringan (CSS-only, tanpa listener pointer berat). */
 export function Magnetic({
   children,
-  strength = 0.25,
   className,
 }: {
   children: React.ReactNode;
   strength?: number;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const x = useSpring(0, { stiffness: 220, damping: 18, mass: 0.4 });
-  const y = useSpring(0, { stiffness: 220, damping: 18, mass: 0.4 });
-
-  const onMove = (e: React.PointerEvent) => {
-    if (reduce || !ref.current || e.pointerType !== "mouse") return;
-    const r = ref.current.getBoundingClientRect();
-    x.set((e.clientX - (r.left + r.width / 2)) * strength);
-    y.set((e.clientY - (r.top + r.height / 2)) * strength);
-  };
-  const reset = () => {
-    x.set(0);
-    y.set(0);
-  };
-
   return (
-    <motion.div
-      ref={ref}
-      onPointerMove={onMove}
-      onPointerLeave={reset}
-      style={{ x, y }}
-      className={cn("inline-block", className)}
-    >
+    <div className={cn("inline-block transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0", className)}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
-/** Kartu dengan efek tilt 3D + sorotan cahaya mengikuti kursor. */
+/** Wrapper kartu dengan efek elevasi halus berbasis CSS (ringan 60fps). */
 export function TiltCard({
   children,
   className,
-  max = 7,
-  glare = true,
   style,
 }: {
   children: React.ReactNode;
@@ -158,57 +129,25 @@ export function TiltCard({
   glare?: boolean;
   style?: React.CSSProperties;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rx = useSpring(useTransform(py, [0, 1], [max, -max]), { stiffness: 180, damping: 20 });
-  const ry = useSpring(useTransform(px, [0, 1], [-max, max]), { stiffness: 180, damping: 20 });
-  const gx = useTransform(px, (v) => `${v * 100}%`);
-  const gy = useTransform(py, (v) => `${v * 100}%`);
-  const glareBg = useMotionTemplate`radial-gradient(420px circle at ${gx} ${gy}, rgba(255,255,255,.22), transparent 45%)`;
-  const [hover, setHover] = useState(false);
-
-  const onMove = (e: React.PointerEvent) => {
-    if (reduce || !ref.current || e.pointerType !== "mouse") return;
-    const r = ref.current.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
-  };
-
   return (
-    <motion.div
-      ref={ref}
-      onPointerMove={onMove}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => {
-        setHover(false);
-        px.set(0.5);
-        py.set(0.5);
-      }}
-      style={{ rotateX: reduce ? 0 : rx, rotateY: reduce ? 0 : ry, transformPerspective: 900, ...style }}
-      className={cn("relative [transform-style:preserve-3d]", className)}
+    <div
+      style={style}
+      className={cn(
+        "relative transition-transform duration-300 ease-out hover:-translate-y-1",
+        className
+      )}
     >
       {children}
-      {glare && !reduce && (
-        <motion.div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[inherit] mix-blend-soft-light"
-          style={{ background: glareBg }}
-          animate={{ opacity: hover ? 1 : 0 }}
-          transition={{ duration: 0.3 }}
-        />
-      )}
-    </motion.div>
+    </div>
   );
 }
 
-/** Container yang memunculkan anak-anaknya bergiliran (stagger). */
+/** Container yang memunculkan anak-anaknya bergiliran (tanpa filter blur berat). */
 export function Stagger({
   children,
   className,
   delay = 0,
-  gap = 0.08,
+  gap = 0.06,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -221,7 +160,7 @@ export function Stagger({
       className={className}
       initial={reduce ? false : "hidden"}
       whileInView="show"
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.1 }}
       variants={{
         hidden: {},
         show: { transition: { staggerChildren: gap, delayChildren: delay } },
@@ -243,13 +182,11 @@ export function StaggerItem({
     <motion.div
       className={className}
       variants={{
-        hidden: { opacity: 0, y: 26, scale: 0.97, filter: "blur(6px)" },
+        hidden: { opacity: 0, y: 16 },
         show: {
           opacity: 1,
           y: 0,
-          scale: 1,
-          filter: "blur(0px)",
-          transition: { duration: 0.7, ease: EASE },
+          transition: { duration: 0.45, ease: EASE },
         },
       }}
     >
@@ -258,7 +195,7 @@ export function StaggerItem({
   );
 }
 
-/** Judul section dengan nomor bab ala editorial + underline yang menggambar sendiri. */
+/** Judul section dengan nomor bab ala editorial + garis aksen. */
 export function SectionHeading({
   index,
   eyebrow,
@@ -285,10 +222,10 @@ export function SectionHeading({
       )}
     >
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 18 }}
+        initial={reduce ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.7, ease: EASE }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.45, ease: EASE }}
         className={cn("max-w-2xl", align === "center" && "mx-auto")}
       >
         <p
@@ -299,12 +236,8 @@ export function SectionHeading({
           )}
         >
           <span className={cn("tabular-nums", dark ? "text-kunyit" : "text-primary")}>{index}</span>
-          <motion.span
-            className={cn("h-px w-10 origin-left", dark ? "bg-kunyit/60" : "bg-primary/50")}
-            initial={reduce ? false : { scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2, ease: EASE }}
+          <span
+            className={cn("h-px w-10", dark ? "bg-kunyit/60" : "bg-primary/50")}
           />
           {eyebrow}
         </p>
@@ -327,23 +260,14 @@ export function SectionHeading({
   );
 }
 
-/** Pembungkus parallax sederhana berbasis scroll. */
+/** Pembungkus ringan (tanpa scroll-listener parallax yang berat). */
 export function Parallax({
   children,
-  offset = 60,
   className,
 }: {
   children: React.ReactNode;
   offset?: number;
   className?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
-  return (
-    <motion.div ref={ref} style={{ y: reduce ? 0 : y }} className={className}>
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }

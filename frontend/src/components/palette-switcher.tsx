@@ -49,7 +49,7 @@ export function PaletteSwitcher({ className }: { className?: string }) {
   }, [open]);
 
   return (
-    <div data-palette-switcher className={cn("relative", className)}>
+    <div data-palette-switcher className={cn("relative z-50", className)}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -79,7 +79,7 @@ export function PaletteSwitcher({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.96 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-11 z-50 w-60 origin-top-right rounded-2xl border border-[#E7E5E0] bg-white/95 p-2 shadow-[0_18px_50px_rgba(28,25,23,.14)] backdrop-blur-md"
+            className="absolute right-0 top-11 z-[60] w-60 origin-top-right rounded-2xl border border-[#E7E5E0] bg-white/95 p-2 shadow-[0_18px_50px_rgba(28,25,23,.14)] backdrop-blur-md"
           >
             <p className="px-2.5 pb-2 pt-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#9C948B]">
               Palet Batik Nusantara

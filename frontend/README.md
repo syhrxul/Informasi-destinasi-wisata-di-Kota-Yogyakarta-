@@ -1,4 +1,4 @@
-# JogjaLoka Frontend
+# SapaJogja Frontend
 
 Antarmuka Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta
 (Next.js App Router, TypeScript, Tailwind CSS, Leaflet).
@@ -29,4 +29,4 @@ Skrip memakai API backend (kategori + 8 destinasi) dan foto di `public/images/`.
 - `src/app` halaman publik, `/itineraries`, `/staff`, `/management`, `/admin`
 - `src/components` komponen UI, shell internal, peta Leaflet (dimuat `ssr: false`)
 - `src/lib/api.ts` klien API bertipe sesuai route backend
-- `design_system_ui_guidelines_jogjaloka.md`, `product_requirements_document_prd_jogjaloka.md` acuan desain dan produk
+- `design_system_ui_guidelines_sapajogja.md`, `product_requirements_document_prd_sapajogja.md` acuan desain dan produk

@@ -296,7 +296,7 @@ export default function StaffDestinationsPage() {
           <EmptyState
             icon={MapPin}
             title="Belum ada destinasi kelolaan"
-            description="Tambahkan destinasi pertama untuk mulai mengisi katalog JogjaLoka."
+            description="Tambahkan destinasi pertama untuk mulai mengisi katalog SapaJogja."
             actionLabel="+ Tambah Destinasi"
             onAction={openCreateModal}
           />

@@ -272,6 +272,11 @@ export function DestinationCard({
               {formatShortAddress(destination.address)} &bull;{" "}
               {formatDuration(destination.visitDurationMinutes)}
             </p>
+            {(destination.summary || destination.description) && (
+              <p className="pt-0.5 text-[13px] leading-relaxed text-[#57524C] line-clamp-2">
+                {destination.summary || destination.description}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-between border-t border-[#F2EFE9] pt-3">

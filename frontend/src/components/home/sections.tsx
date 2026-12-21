@@ -1,14 +1,8 @@
 "use client";
 
-import React, { useRef } from "react";
+import React from "react";
 import Link from "next/link";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -29,7 +23,6 @@ import {
   StaggerItem,
   TiltCard,
 } from "@/components/ui/motion-kit";
-import { KawungMark } from "@/components/home/hero";
 import { PALETTE_ORDER, SHOWCASE, TONES } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +31,13 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "desa-wisata": Home,
   museum: Library,
   "kuliner-heritage": UtensilsCrossed,
+};
+
+const CATEGORY_IMAGES: Record<string, string> = {
+  "cagar-budaya": "/images/taman-sari-yogyakarta.jpg",
+  "desa-wisata": "/images/kampung-pusaka-kotagede.jpg",
+  museum: "/images/museum-benteng-vredeburg.jpg",
+  "kuliner-heritage": "/images/pasar-beringharjo.jpg",
 };
 
 const SPAN_CLASS: Record<number, string> = {
@@ -84,7 +84,7 @@ export function CategoryBento({
             const isHero = i === 0;
             const isLast = i === n - 1 && n > 1;
             const tone = TONES[PALETTE_ORDER[i % PALETTE_ORDER.length]];
-            const image = SHOWCASE.find((s) => s.label === cat.name)?.image ?? SHOWCASE[0].image;
+            const image = CATEGORY_IMAGES[cat.slug] ?? SHOWCASE[0].image;
             const count = counts[cat.slug];
 
             return (
@@ -100,21 +100,19 @@ export function CategoryBento({
                   <Link
                     href={`/destinations?category=${encodeURIComponent(cat.slug)}`}
                     className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[24px] p-6"
-                    style={{ background: isHero ? tone.ink : tone.solid, color: "#FBF4E8" }}
+                    style={{ background: tone.ink, color: "#FBF4E8" }}
                   >
-                    {isHero && (
-                      <>
-                        <img
-                          src={image}
-                          alt=""
-                          className="absolute inset-0 h-full w-full object-cover opacity-60 transition-transform duration-[1.4s] ease-out group-hover:scale-110"
-                        />
-                        <div
-                          className="absolute inset-0"
-                          style={{ background: `linear-gradient(160deg, ${tone.solid}cc 0%, ${tone.ink}f0 75%)` }}
-                        />
-                      </>
-                    )}
+                    <img
+                      src={image}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover opacity-60 transition-transform duration-[1.4s] ease-out group-hover:scale-110"
+                    />
+                    <div
+                      className="absolute inset-0 transition-opacity duration-500 group-hover:opacity-90"
+                      style={{
+                        background: `linear-gradient(160deg, ${tone.solid}bf 0%, ${tone.ink}ea 78%)`,
+                      }}
+                    />
                     <div
                       className="batik-kawung pointer-events-none absolute -right-10 -top-10 h-56 w-56 rotate-12 opacity-[0.16] transition-transform duration-700 group-hover:rotate-45 group-hover:scale-125"
                       style={{ color: tone.glow }}
@@ -164,66 +162,110 @@ export function CategoryBento({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Kutipan yang "menyala" kata demi kata saat di-scroll                       */
+/*  Sejarah Singkat Yogyakarta (ringan, tanpa scroll-listener per kata)        */
 /* -------------------------------------------------------------------------- */
 
-export function ScrollQuote() {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 45%"] });
-  const text =
-    "Yogyakarta bukan cuma Malioboro. Ada lorong Kotagede, kampung perajin, dan museum sunyi yang menunggu untuk diceritakan ulang.";
-  const words = text.split(" ");
+const JOGJA_TIMELINE = [
+  {
+    year: "1755",
+    title: "Berdirinya Ngayogyakarta Hadiningrat",
+    detail:
+      "Pasca Perjanjian Giyanti, Sri Sultan Hamengkubuwono I mendirikan Keraton Yogyakarta di alas Mentaok dengan tata ruang Sumbu Filosofis dari Panggung Krapyak hingga Tugu.",
+  },
+  {
+    year: "1758",
+    title: "Taman Sari & Pasar Beringharjo",
+    detail:
+      "Kompleks taman air kerajaan Taman Sari dan pusat niaga Pasar Beringharjo mulai dibangun sebagai jantung kehidupan budaya dan ekonomi warga.",
+  },
+  {
+    year: "1889",
+    title: "Tugu Pal Putih (Tugu Yogyakarta)",
+    detail:
+      "Setelah gempa 1867 meruntuhkan Tugu Golong-Gilig, monumen dibangun kembali menjadi Tugu Pal Putih yang kini menjadi ikon persatuan kota.",
+  },
+  {
+    year: "1946–1949",
+    title: "Ibu Kota Republik Indonesia",
+    detail:
+      "Yogyakarta menjadi pusat pemerintahan darurat Republik Indonesia dan saksi sejarah perjuangan mempertahankan kemerdekaan di kawasan Titik Nol dan Vredeburg.",
+  },
+  {
+    year: "2023",
+    title: "Warisan Dunia UNESCO",
+    detail:
+      "Sumbu Filosofis Yogyakarta dan tengara bersejarahnya resmi ditetapkan sebagai Situs Warisan Dunia UNESCO berkat harmoni arsitektur dan tradisi hidupnya.",
+  },
+];
 
+export function JogjaHistorySection() {
+  const reduce = useReducedMotion();
   return (
-    <section className="relative overflow-hidden bg-[#FAF9F6] py-28">
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 opacity-[0.06]">
-        <KawungMark className="h-full w-full text-primary" />
-      </div>
-      <div ref={ref} className="relative mx-auto max-w-5xl px-4 text-center sm:px-6">
-        <p className="mb-8 font-mono text-[11px] uppercase tracking-[0.24em] text-primary">02 — Manifesto</p>
-        <p className="font-serif text-3xl font-medium leading-[1.2] tracking-[-0.02em] sm:text-5xl">
-          {words.map((w, i) => (
-            <Word
-              key={i}
-              progress={scrollYProgress}
-              range={[i / words.length, (i + 1) / words.length]}
-              disabled={Boolean(reduce)}
-              accent={["Kotagede,", "perajin,", "sunyi"].includes(w)}
-            >
-              {w}
-            </Word>
-          ))}
-        </p>
+    <section className="relative overflow-hidden border-y border-[#E7E5E0]/80 bg-[#FAF9F6] py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+          {/* Kolom kiri: pengantar sejarah singkat */}
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 lg:sticky lg:top-24 space-y-5"
+          >
+            <p className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+              <span className="tabular-nums">02</span>
+              <span className="h-px w-10 bg-primary/50" />
+              Sejarah Singkat Yogyakarta
+            </p>
+            <h2 className="font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] text-[#1C1917] sm:text-[2.5rem]">
+              Dari alas Mentaok menuju{" "}
+              <span className="italic text-primary">kota pusaka dunia.</span>
+            </h2>
+            <p className="text-[15px] leading-relaxed text-[#57524C]">
+              Yogyakarta lahir bukan sekadar sebagai pusat pemerintahan, melainkan
+              ruang hidup yang menyatukan filosofi Jawa, seni, dan keramahan warga.
+              Memahami jejak sejarahnya membuat setiap kunjungan ke keraton,
+              kampung pusaka, maupun museum terasa jauh lebih bermakna.
+            </p>
+            <div className="rounded-2xl border border-[#E7E5E0] bg-white p-4 text-sm text-[#57524C]">
+              <p className="font-serif text-lg italic leading-snug text-[#1C1917]">
+                &ldquo;Yogyakarta bukan cuma Malioboro — ada lorong Kotagede,
+                kampung perajin, dan museum sunyi yang menyimpan jiwa kota.&rdquo;
+              </p>
+            </div>
+          </motion.div>
+
+          {/* Kolom kanan: linimasa ringkas */}
+          <ol className="relative space-y-4 border-l border-[#E7E5E0] pl-6 lg:col-span-7">
+            {JOGJA_TIMELINE.map((item) => (
+              <li
+                key={item.year}
+                className="relative rounded-2xl border border-[#E7E5E0] bg-white p-5 transition-colors hover:border-primary/35"
+              >
+                <span
+                  aria-hidden
+                  className="absolute -left-[31px] top-6 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-[#FAF9F6]"
+                />
+                <span className="inline-block rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                  {item.year}
+                </span>
+                <h3 className="mt-2 font-serif text-xl font-medium text-[#1C1917]">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#6B655E]">
+                  {item.detail}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
 }
 
-function Word({
-  children,
-  progress,
-  range,
-  disabled,
-  accent,
-}: {
-  children: string;
-  progress: MotionValue<number>;
-  range: [number, number];
-  disabled: boolean;
-  accent: boolean;
-}) {
-  const opacity = useTransform(progress, range, [0.14, 1]);
-  const y = useTransform(progress, range, [8, 0]);
-  return (
-    <motion.span
-      style={disabled ? undefined : { opacity, y }}
-      className={cn("inline-block", accent ? "italic text-primary" : "text-[#1C1917]")}
-    >
-      {children}&nbsp;
-    </motion.span>
-  );
-}
+/** Alias kompatibilitas jika masih ada yang mengimpor ScrollQuote. */
+export const ScrollQuote = JogjaHistorySection;
 
 /* -------------------------------------------------------------------------- */
 /*  CTA Itinerary — rute yang menggambar dirinya sendiri                       */
@@ -243,7 +285,15 @@ export function ItineraryCta() {
         <div aria-hidden className="absolute inset-0 -z-10">
           <div className="orb -left-24 top-0 h-80 w-80 bg-primary-glow/35" />
           <div className="orb -bottom-24 right-10 h-96 w-96 bg-nila/50" />
-          <div className="batik-kawung absolute inset-0 text-[#F3C77A] opacity-[0.05]" />
+          <div
+            className="absolute inset-0"
+            style={{
+              WebkitMaskImage: "radial-gradient(ellipse at 70% 50%, black 15%, transparent 75%)",
+              maskImage: "radial-gradient(ellipse at 70% 50%, black 15%, transparent 75%)",
+            }}
+          >
+            <div className="batik-kawung absolute inset-0 text-[#F3C77A] opacity-[0.06]" />
+          </div>
         </div>
 
         <div className="grid items-center gap-14 lg:grid-cols-2">
@@ -258,7 +308,7 @@ export function ItineraryCta() {
                   <span className="text-gilded italic">tanpa repot.</span>
                 </>
               }
-              description="Pilih destinasi favorit, atur urutannya, dan biarkan JogjaLoka menghitung estimasi durasi serta total biaya tiket secara otomatis."
+              description="Pilih destinasi favorit, atur urutannya, dan biarkan SapaJogja menghitung estimasi durasi serta total biaya tiket secara otomatis."
             />
 
             <Stagger className="mb-10 grid gap-3 sm:grid-cols-3" gap={0.1}>

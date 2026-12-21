@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeading, Stagger, StaggerItem, TiltCard } from "@/components/ui/motion-kit";
 import { HomeHero } from "@/components/home/hero";
 import { HeritageScroll } from "@/components/home/heritage-scroll";
-import { CategoryBento, ItineraryCta, ScrollQuote } from "@/components/home/sections";
+import { CategoryBento, ItineraryCta, JogjaHistorySection } from "@/components/home/sections";
 import {
   api,
   type Destination,
@@ -63,7 +63,7 @@ export default function HomePage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Tidak dapat terhubung ke server JogjaLoka."
+          : "Tidak dapat terhubung ke server SapaJogja."
       );
     } finally {
       setLoading(false);
@@ -103,7 +103,7 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <HomeHero
           searchText={searchText}
           setSearchText={setSearchText}
@@ -116,7 +116,7 @@ export default function HomePage() {
 
         <HeritageScroll />
 
-        <ScrollQuote />
+        <JogjaHistorySection />
 
         {error && (
           <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
@@ -207,6 +207,11 @@ export default function HomePage() {
                                     {formatShortAddress(dest.address)} &bull;{" "}
                                     {formatDuration(dest.visitDurationMinutes)}
                                   </p>
+                                  {(dest.summary || dest.description) && (
+                                    <p className="text-[12.5px] leading-relaxed text-[#57524C] line-clamp-2">
+                                      {dest.summary || dest.description}
+                                    </p>
+                                  )}
                                 </div>
                                 <div className="mt-3 flex items-center justify-between border-t border-secondary pt-3">
                                   <span className="text-sm font-semibold tabular-nums text-foreground">
