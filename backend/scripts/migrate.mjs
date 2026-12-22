@@ -33,7 +33,7 @@ const adminConnection = await mysql.createConnection(config);
 
 try {
   await adminConnection.query(
-    `CREATE DATABASE IF NOT EXISTS \`${databaseName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`,
+    `CREATE DATABASE IF NOT EXISTS \`${databaseName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
   );
 } finally {
   await adminConnection.end();
@@ -46,7 +46,7 @@ try {
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name varchar(190) PRIMARY KEY,
       applied_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
   const migrations = (await readdir(migrationsDirectory))

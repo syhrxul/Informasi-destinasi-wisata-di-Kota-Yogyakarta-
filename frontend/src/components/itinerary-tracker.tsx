@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";
+import { readGuestItinerary } from "@/lib/guest-itinerary";
 
 const STORAGE_KEY = "sapajogja-saved-itinerary-ids";
 
@@ -11,6 +12,7 @@ interface ItineraryTrackerContextValue {
   isSaved: (destinationId: string) => boolean;
   markSaved: (destinationId: string) => void;
   unmarkSaved: (destinationId: string) => void;
+  syncSavedIds: (ids: string[]) => void;
 }
 
 const ItineraryTrackerContext = createContext<ItineraryTrackerContextValue>({
@@ -18,18 +20,30 @@ const ItineraryTrackerContext = createContext<ItineraryTrackerContextValue>({
   isSaved: () => false,
   markSaved: () => {},
   unmarkSaved: () => {},
+  syncSavedIds: () => {},
 });
 
 function readLocalIds(): string[] {
   if (typeof window === "undefined") return [];
+  const combined = new Set<string>();
+  try {
+    const guest = readGuestItinerary();
+    if (guest) {
+      for (const d of guest.destinations) combined.add(d.id);
+    }
+  } catch {}
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const x of parsed) {
+          if (typeof x === "string") combined.add(x);
+        }
+      }
+    }
+  } catch {}
+  return Array.from(combined);
 }
 
 function writeLocalIds(ids: Set<string>) {
@@ -43,7 +57,7 @@ export function ItineraryTrackerProvider({ children }: { children: React.ReactNo
   const { user } = useAuth();
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
 
-  // Muat dari localStorage saat mount
+  // Muat dari localStorage / draf tamu saat mount
   useEffect(() => {
     setSavedIds(new Set(readLocalIds()));
   }, []);
@@ -76,6 +90,12 @@ export function ItineraryTrackerProvider({ children }: { children: React.ReactNo
     };
   }, [user]);
 
+  const syncSavedIds = useCallback((ids: string[]) => {
+    const next = new Set(ids);
+    writeLocalIds(next);
+    setSavedIds(next);
+  }, []);
+
   const markSaved = useCallback((destinationId: string) => {
     setSavedIds((prev) => {
       if (prev.has(destinationId)) return prev;
@@ -102,7 +122,9 @@ export function ItineraryTrackerProvider({ children }: { children: React.ReactNo
   );
 
   return (
-    <ItineraryTrackerContext.Provider value={{ savedIds, isSaved, markSaved, unmarkSaved }}>
+    <ItineraryTrackerContext.Provider
+      value={{ savedIds, isSaved, markSaved, unmarkSaved, syncSavedIds }}
+    >
       {children}
     </ItineraryTrackerContext.Provider>
   );

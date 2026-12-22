@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Compass, Leaf } from "lucide-react";
+import { ArrowRight, Check, Clock3, Compass, Leaf, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import {
@@ -14,6 +15,7 @@ import {
 import { useItineraryTracker } from "@/components/itinerary-tracker";
 import { EmptyState, ErrorState } from "@/components/state-blocks";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeading, Stagger, StaggerItem, TiltCard } from "@/components/ui/motion-kit";
 import { HomeHero } from "@/components/home/hero";
@@ -24,6 +26,13 @@ import {
   type Destination,
   type DestinationCategory,
 } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
+import {
+  clearGuestItinerary,
+  readGuestItinerary,
+  writeGuestItinerary,
+  type GuestItineraryDraft,
+} from "@/lib/guest-itinerary";
 import { FALLBACK_CATEGORIES, SHOWCASE } from "@/lib/showcase";
 import { formatDuration, formatIdr, formatShortAddress, safeParseJson } from "@/lib/utils";
 
@@ -41,7 +50,8 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 
 export default function HomePage() {
   const router = useRouter();
-  const { isSaved } = useItineraryTracker();
+  const { user, loading: authLoading } = useAuth();
+  const { isSaved, markSaved, unmarkSaved, syncSavedIds } = useItineraryTracker();
   const [searchText, setSearchText] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -50,6 +60,9 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedForItinerary, setSelectedForItinerary] =
     useState<Destination | null>(null);
+  const [guestItinerary, setGuestItinerary] =
+    useState<GuestItineraryDraft | null>(null);
+  const [savingGuestItinerary, setSavingGuestItinerary] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -75,6 +88,151 @@ export default function HomePage() {
   useEffect(() => {
     void loadData();
   }, []);
+
+  useEffect(() => {
+    try {
+      setGuestItinerary(readGuestItinerary());
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!guestItinerary) return;
+    const timeout = window.setTimeout(() => {
+      try {
+        const current = readGuestItinerary();
+        setGuestItinerary(current);
+        if (!current) {
+          syncSavedIds([]);
+          toast.info("Draf rencana perjalanan sementara telah kedaluwarsa.");
+        }
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Status draf rencana perjalanan tidak dapat diperbarui."
+        );
+      }
+    }, Math.max(0, guestItinerary.expiresAt - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [guestItinerary, syncSavedIds]);
+
+  const addGuestDestination = (destination: Destination) => {
+    try {
+      const current = readGuestItinerary();
+      if (current?.destinations.some((item) => item.id === destination.id)) {
+        markSaved(destination.id);
+        toast.info(`${destination.name} sudah ada di draf rencana perjalanan.`);
+        return false;
+      }
+
+      const next = writeGuestItinerary({
+        title: current?.title ?? "Jelajah Yogyakarta",
+        destinations: [
+          ...(current?.destinations ?? []),
+          { id: destination.id, name: destination.name, slug: destination.slug },
+        ],
+        saveRequested: current?.saveRequested ?? false,
+        ...(current?.itineraryId ? { itineraryId: current.itineraryId } : {}),
+      });
+      setGuestItinerary(next);
+      markSaved(destination.id);
+      toast.success(`${destination.name} ditambahkan ke draf rencana perjalanan.`);
+      return true;
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Destinasi tidak dapat ditambahkan ke draf rencana perjalanan."
+      );
+      return false;
+    }
+  };
+
+  const removeGuestDestination = (destinationId: string) => {
+    if (!guestItinerary) return;
+    try {
+      const remaining = guestItinerary.destinations.filter(
+        (destination) => destination.id !== destinationId
+      );
+      unmarkSaved(destinationId);
+      if (remaining.length === 0) {
+        clearGuestItinerary();
+        setGuestItinerary(null);
+        return;
+      }
+      setGuestItinerary(writeGuestItinerary({ ...guestItinerary, destinations: remaining }));
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Destinasi tidak dapat dihapus dari draf rencana perjalanan."
+      );
+    }
+  };
+
+  const handleSaveGuestItinerary = async () => {
+    if (!guestItinerary) return;
+
+    if (!user) {
+      try {
+        setGuestItinerary(
+          writeGuestItinerary({ ...guestItinerary, saveRequested: true })
+        );
+        toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan rencana perjalanan.");
+        router.push("/login");
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Permintaan simpan rencana perjalanan tidak dapat disimpan."
+        );
+      }
+      return;
+    }
+
+    if (user.role !== "tourist") {
+      toast.error("Simpan rencana perjalanan memerlukan akun Wisatawan.");
+      return;
+    }
+
+    setSavingGuestItinerary(true);
+    try {
+      let itineraryId = guestItinerary.itineraryId;
+      if (!itineraryId) {
+        const created = await api.itineraries.create({
+          title: guestItinerary.title,
+        });
+        itineraryId = created.id;
+        const updated = writeGuestItinerary({
+          ...guestItinerary,
+          itineraryId,
+          saveRequested: true,
+        });
+        setGuestItinerary(updated);
+      }
+
+      await api.itineraries.replaceStops(
+        itineraryId,
+        guestItinerary.destinations.map((destination) => destination.id)
+      );
+      clearGuestItinerary();
+      setGuestItinerary(null);
+      toast.success("Rencana perjalanan berhasil disimpan ke akun Anda.");
+      router.push(`/itineraries/${itineraryId}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Rencana perjalanan gagal disimpan ke akun."
+      );
+    } finally {
+      setSavingGuestItinerary(false);
+    }
+  };
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,6 +274,86 @@ export default function HomePage() {
           categoryCount={shownCategories.length}
         />
 
+        {guestItinerary && guestItinerary.destinations.length > 0 && (
+          <section className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-[#E7E5E0] bg-white p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <div className="flex items-center gap-2 text-primary">
+                    <Clock3 className="h-4 w-4" strokeWidth={1.8} />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]">
+                      Draf rencana perjalanan sementara
+                    </span>
+                  </div>
+                  <h2 className="mt-1 font-serif text-2xl font-medium text-[#1C1917]">
+                    {guestItinerary.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B655E]">
+                    {guestItinerary.destinations.length} destinasi · Draf tersimpan
+                    di browser selama 1 jam. Masuk untuk menyimpannya ke akun.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={savingGuestItinerary}
+                    onClick={() => {
+                      try {
+                        clearGuestItinerary();
+                        setGuestItinerary(null);
+                        syncSavedIds([]);
+                      } catch (err) {
+                        toast.error(
+                          err instanceof Error
+                            ? err.message
+                            : "Draf rencana perjalanan tidak dapat dihapus."
+                        );
+                      }
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.7} />
+                    Hapus Draf
+                  </Button>
+                  <Button
+                    disabled={authLoading || savingGuestItinerary}
+                    onClick={() => void handleSaveGuestItinerary()}
+                  >
+                    {savingGuestItinerary
+                      ? "Menyimpan..."
+                      : user?.role === "tourist"
+                      ? "Simpan ke Akun"
+                      : "Masuk untuk Simpan"}
+                  </Button>
+                </div>
+              </div>
+
+              <ul className="mt-5 grid gap-2 border-t border-[#E7E5E0] pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                {guestItinerary.destinations.map((destination) => (
+                  <li
+                    key={destination.id}
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-3 py-2"
+                  >
+                    <Link
+                      href={`/destinations/${destination.slug}`}
+                      className="truncate text-sm font-medium text-[#1C1917] hover:text-primary"
+                    >
+                      {destination.name}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => removeGuestDestination(destination.id)}
+                      aria-label={`Hapus ${destination.name} dari draf`}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary cursor-pointer"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
         <HeritageScroll />
 
         <JogjaHistorySection />
@@ -140,7 +378,10 @@ export default function HomePage() {
 
         {/* Destinasi Alternatif (data live dari backend) */}
         {(loading || alternatives.length > 0) && (
-          <section className="relative overflow-hidden bg-[#EEF4EB] py-24">
+          <section
+            id="pilih-destinasi-itinerary"
+            className="relative scroll-mt-24 overflow-hidden bg-[#EEF4EB] py-24"
+          >
             <div className="batik-parang pointer-events-none absolute inset-0 text-gadung opacity-[0.05]" />
             <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <SectionHeading
@@ -302,6 +543,7 @@ export default function HomePage() {
       <AddToItineraryModal
         destination={selectedForItinerary}
         open={Boolean(selectedForItinerary)}
+        onAddGuest={addGuestDestination}
         onOpenChange={(open) => {
           if (!open) setSelectedForItinerary(null);
         }}

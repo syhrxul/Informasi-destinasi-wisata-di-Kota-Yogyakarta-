@@ -23,6 +23,7 @@ import {
   type ItinerarySummary,
 } from "@/lib/api";
 import { getReviewStats, REVIEWS_EVENT } from "@/lib/reviews";
+import { readGuestItinerary, writeGuestItinerary } from "@/lib/guest-itinerary";
 import {
   cn,
   formatDuration,
@@ -79,10 +80,12 @@ export function AddToItineraryModal({
   destination,
   open,
   onOpenChange,
+  onAddGuest,
 }: {
   destination: Destination | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAddGuest?: (destination: Destination) => boolean;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -105,9 +108,36 @@ export function AddToItineraryModal({
 
   const handleQuickLocalSave = () => {
     if (!destination) return;
-    markSaved(destination.id);
-    toast.success(`${destination.name} ditambahkan ke Rencana Perjalanan.`);
-    onOpenChange(false);
+    if (onAddGuest) {
+      if (onAddGuest(destination)) {
+        markSaved(destination.id);
+        onOpenChange(false);
+      }
+      return;
+    }
+    try {
+      const current = readGuestItinerary();
+      if (!current?.destinations.some((item) => item.id === destination.id)) {
+        writeGuestItinerary({
+          title: current?.title ?? "Jelajah Yogyakarta",
+          destinations: [
+            ...(current?.destinations ?? []),
+            { id: destination.id, name: destination.name, slug: destination.slug },
+          ],
+          saveRequested: current?.saveRequested ?? false,
+          ...(current?.itineraryId ? { itineraryId: current.itineraryId } : {}),
+        });
+      }
+      markSaved(destination.id);
+      toast.success(`${destination.name} ditambahkan ke draf rencana perjalanan.`);
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Destinasi tidak dapat ditambahkan ke draf rencana perjalanan."
+      );
+    }
   };
 
   const handleSelectItinerary = async (itineraryId: string) => {
@@ -139,10 +169,14 @@ export function AddToItineraryModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Tambahkan ke Rencana Perjalanan</DialogTitle>
+          <DialogTitle>
+            {!user ? "Tambahkan ke Draf Rencana" : "Tambahkan ke Rencana Perjalanan"}
+          </DialogTitle>
           <DialogDescription>
             {destination
-              ? `Simpan ${destination.name} ke daftar kunjungan Anda di Kota Yogyakarta.`
+              ? !user
+                ? `Tambahkan ${destination.name} ke draf sementara Anda (tersimpan 1 jam di perangkat ini).`
+                : `Simpan ${destination.name} ke daftar kunjungan Anda di Kota Yogyakarta.`
               : "Pilih rencana perjalanan."}
           </DialogDescription>
         </DialogHeader>
@@ -160,10 +194,10 @@ export function AddToItineraryModal({
           <div className="space-y-4 pt-2">
             <Button onClick={handleQuickLocalSave} className="w-full">
               <Plus className="h-4 w-4" strokeWidth={1.8} />
-              Simpan ke Rencana Cepat
+              Tambahkan ke Draf Rencana
             </Button>
             <p className="text-xs text-[#6B655E] text-center">
-              Atau masuk sebagai wisatawan untuk menyinkronkan rencana ke akun Anda:
+              Draf tersimpan selama 1 jam di browser; masuk untuk menyimpannya permanen ke akun:
             </p>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => router.push("/login")} className="flex-1">
@@ -227,12 +261,14 @@ export function DestinationCard({
   destination,
   onHover,
   onAddItinerary,
+  addItineraryLabel = "Rencana",
   reasonLine,
   featured = false,
 }: {
   destination: Destination;
   onHover?: (id: string | null) => void;
   onAddItinerary?: (dest: Destination) => void;
+  addItineraryLabel?: string;
   reasonLine?: string;
   featured?: boolean;
 }) {
@@ -352,7 +388,7 @@ export function DestinationCard({
                 ) : (
                   <>
                     <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    Rencana
+                    {addItineraryLabel}
                   </>
                 )}
               </Button>
