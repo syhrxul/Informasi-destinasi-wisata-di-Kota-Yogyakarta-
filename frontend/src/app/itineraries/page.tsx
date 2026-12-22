@@ -20,6 +20,7 @@ import {
   AddToItineraryModal,
   DestinationCard,
 } from "@/components/destination-card";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,8 @@ import { formatDateId, formatIdr } from "@/lib/utils";
 export default function ItinerariesPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { markSaved, unmarkSaved, syncSavedIds } = useItineraryTracker();
+
   const [items, setItems] = useState<ItinerarySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +58,7 @@ export default function ItinerariesPage() {
   const [endDate, setEndDate] = useState("");
   const [dailyBudgetIdr, setDailyBudgetIdr] = useState("");
   const [creating, setCreating] = useState(false);
+
   const importingGuestDraft = useRef(false);
   const [guestDraft, setGuestDraft] = useState<GuestItineraryDraft | null>(null);
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -70,7 +74,7 @@ export default function ItinerariesPage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Draf itinerary tidak dapat dibaca dari penyimpanan browser."
+          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
       );
     }
   }, []);
@@ -81,17 +85,20 @@ export default function ItinerariesPage() {
       try {
         const current = readGuestItinerary();
         setGuestDraft(current);
-        if (!current) toast.info("Draf itinerary sementara telah kedaluwarsa.");
+        if (!current) {
+          syncSavedIds([]);
+          toast.info("Draf rencana perjalanan sementara telah kedaluwarsa.");
+        }
       } catch (err) {
         toast.error(
           err instanceof Error
             ? err.message
-            : "Status draf itinerary tidak dapat diperbarui."
+            : "Status draf rencana perjalanan tidak dapat diperbarui."
         );
       }
     }, Math.max(0, guestDraft.expiresAt - Date.now()));
     return () => window.clearTimeout(timeout);
-  }, [guestDraft]);
+  }, [guestDraft, syncSavedIds]);
 
   useEffect(() => {
     if (authLoading || user) return;
@@ -155,7 +162,7 @@ export default function ItinerariesPage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Draf itinerary tidak dapat dibaca dari penyimpanan browser."
+          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
       );
       void loadItineraries();
       return;
@@ -181,14 +188,14 @@ export default function ItinerariesPage() {
         draft.destinations.map((destination) => destination.id)
       );
       clearGuestItinerary();
-      toast.success("Draf itinerary berhasil disimpan ke akun Anda.");
+      toast.success("Draf rencana perjalanan berhasil disimpan ke akun Anda.");
       router.replace(`/itineraries/${itineraryId}`);
     })().catch((err: unknown) => {
       importingGuestDraft.current = false;
       toast.error(
         err instanceof Error
           ? err.message
-          : "Draf itinerary gagal disimpan ke akun."
+          : "Draf rencana perjalanan gagal disimpan ke akun."
       );
       void loadItineraries();
     });
@@ -198,7 +205,8 @@ export default function ItinerariesPage() {
     try {
       const current = readGuestItinerary();
       if (current?.destinations.some((item) => item.id === destination.id)) {
-        toast.info(`${destination.name} sudah ada di draf itinerary.`);
+        markSaved(destination.id);
+        toast.info(`${destination.name} sudah ada di draf rencana perjalanan.`);
         return false;
       }
       const next = writeGuestItinerary({
@@ -211,13 +219,14 @@ export default function ItinerariesPage() {
         ...(current?.itineraryId ? { itineraryId: current.itineraryId } : {}),
       });
       setGuestDraft(next);
-      toast.success(`${destination.name} ditambahkan ke draf itinerary.`);
+      markSaved(destination.id);
+      toast.success(`${destination.name} ditambahkan ke draf rencana perjalanan.`);
       return true;
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Destinasi tidak dapat ditambahkan ke draf itinerary."
+          : "Destinasi tidak dapat ditambahkan ke draf rencana perjalanan."
       );
       return false;
     }
@@ -226,19 +235,21 @@ export default function ItinerariesPage() {
   const removeGuestDestination = (destinationId: string) => {
     if (!guestDraft) return;
     try {
+      const remaining = guestDraft.destinations.filter(
+        (destination) => destination.id !== destinationId
+      );
+      unmarkSaved(destinationId);
       setGuestDraft(
         writeGuestItinerary({
           ...guestDraft,
-          destinations: guestDraft.destinations.filter(
-            (destination) => destination.id !== destinationId
-          ),
+          destinations: remaining,
         })
       );
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Destinasi tidak dapat dihapus dari draf itinerary."
+          : "Destinasi tidak dapat dihapus dari draf rencana perjalanan."
       );
     }
   };
@@ -249,13 +260,13 @@ export default function ItinerariesPage() {
       setGuestDraft(
         writeGuestItinerary({ ...guestDraft, saveRequested: true })
       );
-      toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan itinerary.");
+      toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan rencana perjalanan.");
       router.push("/login");
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Permintaan simpan itinerary tidak dapat disimpan."
+          : "Permintaan simpan rencana perjalanan tidak dapat disimpan."
       );
     }
   };
@@ -275,12 +286,13 @@ export default function ItinerariesPage() {
           saveRequested: false,
         });
         setGuestDraft(draft);
+        syncSavedIds([]);
         setCreateOpen(false);
         setTitle("");
         setStartDate("");
         setEndDate("");
         setDailyBudgetIdr("");
-        toast.success("Draf itinerary sementara dibuat. Berlaku selama 1 jam.");
+        toast.success("Draf rencana perjalanan sementara dibuat. Berlaku selama 1 jam.");
         return;
       }
 
@@ -316,12 +328,12 @@ export default function ItinerariesPage() {
         <div className="editorial-panel surface-leaf flex flex-wrap items-end justify-between gap-4 px-6 py-6 sm:px-7">
           <div className="space-y-1">
             <h1 className="font-serif text-3xl font-medium tracking-tight text-[#1C1917] sm:text-4xl">
-              {user ? "Rencana Perjalanan Saya" : "Susun Itinerary"}
+              {user ? "Rencana Perjalanan Saya" : "Susun Rencana Perjalanan"}
             </h1>
             <p className="text-sm text-[#6B655E]">
               {user
                 ? "Susun urutan destinasi dan pantau estimasi durasi serta anggaran tiket Anda."
-                : "Buat itinerary sementara tanpa login. Draf tersimpan di browser selama 1 jam."}
+                : "Buat rencana perjalanan sementara tanpa login. Draf tersimpan di browser selama 1 jam."}
             </p>
           </div>
           {user?.role === "tourist" ? (
@@ -360,7 +372,7 @@ export default function ItinerariesPage() {
                   <p className="mt-1 text-sm text-[#6B655E]">
                     {guestDraft
                       ? `${guestDraft.destinations.length} destinasi · Draf tersimpan di browser selama 1 jam.`
-                      : "Pilih destinasi di bawah untuk membuat draf itinerary. Draf akan tersimpan di browser selama 1 jam."}
+                      : "Pilih destinasi di bawah untuk membuat draf rencana perjalanan. Draf akan tersimpan di browser selama 1 jam."}
                   </p>
                 </div>
                 {guestDraft && (
@@ -371,11 +383,12 @@ export default function ItinerariesPage() {
                         try {
                           clearGuestItinerary();
                           setGuestDraft(null);
+                          syncSavedIds([]);
                         } catch (err) {
                           toast.error(
                             err instanceof Error
                               ? err.message
-                              : "Draf itinerary tidak dapat dihapus."
+                              : "Draf rencana perjalanan tidak dapat dihapus."
                           );
                         }
                       }}
@@ -410,7 +423,7 @@ export default function ItinerariesPage() {
                         type="button"
                         onClick={() => removeGuestDestination(destination.id)}
                         aria-label={`Hapus ${destination.name} dari draf`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary cursor-pointer"
                       >
                         <X className="h-4 w-4" strokeWidth={1.8} />
                       </button>
@@ -426,7 +439,7 @@ export default function ItinerariesPage() {
                   Tambahkan Destinasi
                 </h2>
                 <p className="mt-1 text-sm text-[#6B655E]">
-                  Pilih destinasi untuk dimasukkan ke itinerary sementara Anda.
+                  Pilih destinasi untuk dimasukkan ke rencana perjalanan sementara Anda.
                 </p>
               </div>
               {destinationsError && (
@@ -539,12 +552,12 @@ export default function ItinerariesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {user ? "Buat Rencana Perjalanan Baru" : "Buat Draf Itinerary"}
+              {user ? "Buat Rencana Perjalanan Baru" : "Buat Draf Rencana"}
             </DialogTitle>
             <DialogDescription>
               {user
                 ? "Berikan nama rencana dan rentang tanggal kunjungan Anda."
-                : "Beri nama draf itinerary. Destinasi dapat ditambahkan setelah draf dibuat."}
+                : "Beri nama draf rencana perjalanan. Destinasi dapat ditambahkan setelah draf dibuat."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 pt-2">

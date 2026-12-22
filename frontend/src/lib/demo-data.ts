@@ -22,7 +22,7 @@ export const DEMO_CATEGORIES: DestinationCategory[] = [
   { id: "cat-1", name: "Cagar Budaya", slug: "cagar-budaya" },
   { id: "cat-2", name: "Desa Wisata", slug: "desa-wisata" },
   { id: "cat-3", name: "Museum", slug: "museum" },
-  { id: "cat-4", name: "Kuliner & Heritage", slug: "kuliner-heritage" },
+  { id: "cat-4", name: "Kuliner & Pusaka", slug: "kuliner-heritage" },
 ];
 
 const CAT_BY_SLUG = new Map(DEMO_CATEGORIES.map((c) => [c.slug, c]));
@@ -100,7 +100,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
       saturday: [{ open: "08:00", close: "22:00" }],
       sunday: [{ open: "08:00", close: "22:00" }],
     },
-    facilities: ["Pusat Kuliner", "Galeri Seni", "Wi-Fi Publik", "Parkir"],
+    facilities: ["Pusat Kuliner", "Galeri Seni", "Wi-Fi Umum", "Parkir"],
     accessibilityFeatures: ["Jalur kursi roda", "Parkir ramah lansia"],
     isAlternative: true,
     popularityLevel: "medium",
@@ -149,7 +149,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
     ticketPriceIdr: 25000,
     visitDurationMinutes: 120,
     openingHours: DEFAULT_HOURS,
-    facilities: ["Workshop Batik", "Mushola", "Toilet", "Parkir"],
+    facilities: ["Lokakarya Batik", "Mushola", "Toilet", "Parkir"],
     accessibilityFeatures: ["Pemandu lokal", "Parkir ramah lansia"],
     isAlternative: true,
     popularityLevel: "low",
@@ -216,7 +216,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
     slug: "pasar-beringharjo",
     name: "Pasar Beringharjo",
     kind: "attraction",
-    summary: "Pasar tradisional tertua di Yogyakarta yang menjadi pusat batik, jamu, dan kuliner heritage.",
+    summary: "Pasar tradisional tertua di Yogyakarta yang menjadi pusat batik, jamu, dan kuliner pusaka.",
     description:
       "Berdiri sejak 1758 di kawasan Malioboro, Pasar Beringharjo menjadi pusat niaga budaya tempat wisatawan berburu kain batik, rempah-rempah, barang antik, dan jajanan pasar tradisional.",
     address: "Jl. Margo Mulyo No.16, Ngupasan, Gondomanan, Kota Yogyakarta",
@@ -283,7 +283,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
   },
   {
     id: "demo-taman-pintar",
-    slug: "taman-pintar-yogyakarta",
+    slug: "taman-pintar",
     name: "Taman Pintar Yogyakarta",
     kind: "attraction",
     summary: "Pusat sains interaktif, zona peraga edukasi, dan planetarium untuk keluarga dan pelajar.",
@@ -312,7 +312,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
   },
   {
     id: "demo-malioboro",
-    slug: "kawasan-malioboro",
+    slug: "malioboro",
     name: "Kawasan Malioboro",
     kind: "attraction",
     summary: "Koridor pedestrian ikonik sumbu filosofis Yogyakarta dengan kuliner malam, andong, dan sentra batik.",

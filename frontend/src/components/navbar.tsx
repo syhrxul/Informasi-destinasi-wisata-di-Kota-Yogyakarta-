@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { PaletteSwitcher } from "@/components/palette-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,7 +35,7 @@ const NAV_LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/destinations", label: "Destinasi" },
   { href: "/recommendations", label: "Rekomendasi" },
-  { href: "/itineraries", label: "Itinerary" },
+  { href: "/itineraries", label: "Rencana" },
 ];
 
 const SPRING = { type: "spring", stiffness: 360, damping: 32, mass: 0.7 } as const;
@@ -194,6 +195,8 @@ export function Navbar() {
               </nav>
 
               <div className="flex items-center gap-2">
+                <PaletteSwitcher />
+
                 <motion.button
                   type="button"
                   whileHover={reduce ? undefined : { y: -1 }}
@@ -234,7 +237,7 @@ export function Navbar() {
                       {workspaceHref && (
                         <DropdownMenuItem onClick={() => router.push(workspaceHref)}>
                           <LayoutDashboard className="h-4 w-4 text-[#6B655E]" strokeWidth={1.6} />
-                          <span>Buka Workspace</span>
+                          <span>Buka Ruang Kerja</span>
                         </DropdownMenuItem>
                       )}
                       {user.role === "tourist" && (

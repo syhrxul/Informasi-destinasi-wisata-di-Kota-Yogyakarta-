@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock3, Compass, Leaf, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Clock3, Compass, Leaf, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -12,6 +12,7 @@ import {
   DestinationCard,
   DestinationImage,
 } from "@/components/destination-card";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
 import { EmptyState, ErrorState } from "@/components/state-blocks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ function SectionLink({ href, children }: { href: string; children: React.ReactNo
 export default function HomePage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { isSaved, markSaved, unmarkSaved, syncSavedIds } = useItineraryTracker();
   const [searchText, setSearchText] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [destinations, setDestinations] = useState<Destination[]>([]);
@@ -94,7 +96,7 @@ export default function HomePage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Draf itinerary tidak dapat dibaca dari penyimpanan browser."
+          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
       );
     }
   }, []);
@@ -105,23 +107,27 @@ export default function HomePage() {
       try {
         const current = readGuestItinerary();
         setGuestItinerary(current);
-        if (!current) toast.info("Draf itinerary sementara telah kedaluwarsa.");
+        if (!current) {
+          syncSavedIds([]);
+          toast.info("Draf rencana perjalanan sementara telah kedaluwarsa.");
+        }
       } catch (err) {
         toast.error(
           err instanceof Error
             ? err.message
-            : "Status draf itinerary tidak dapat diperbarui."
+            : "Status draf rencana perjalanan tidak dapat diperbarui."
         );
       }
     }, Math.max(0, guestItinerary.expiresAt - Date.now()));
     return () => window.clearTimeout(timeout);
-  }, [guestItinerary]);
+  }, [guestItinerary, syncSavedIds]);
 
   const addGuestDestination = (destination: Destination) => {
     try {
       const current = readGuestItinerary();
       if (current?.destinations.some((item) => item.id === destination.id)) {
-        toast.info(`${destination.name} sudah ada di draf itinerary.`);
+        markSaved(destination.id);
+        toast.info(`${destination.name} sudah ada di draf rencana perjalanan.`);
         return false;
       }
 
@@ -135,13 +141,14 @@ export default function HomePage() {
         ...(current?.itineraryId ? { itineraryId: current.itineraryId } : {}),
       });
       setGuestItinerary(next);
-      toast.success(`${destination.name} ditambahkan ke draf itinerary.`);
+      markSaved(destination.id);
+      toast.success(`${destination.name} ditambahkan ke draf rencana perjalanan.`);
       return true;
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Destinasi tidak dapat ditambahkan ke draf itinerary."
+          : "Destinasi tidak dapat ditambahkan ke draf rencana perjalanan."
       );
       return false;
     }
@@ -150,20 +157,21 @@ export default function HomePage() {
   const removeGuestDestination = (destinationId: string) => {
     if (!guestItinerary) return;
     try {
-      const destinations = guestItinerary.destinations.filter(
+      const remaining = guestItinerary.destinations.filter(
         (destination) => destination.id !== destinationId
       );
-      if (destinations.length === 0) {
+      unmarkSaved(destinationId);
+      if (remaining.length === 0) {
         clearGuestItinerary();
         setGuestItinerary(null);
         return;
       }
-      setGuestItinerary(writeGuestItinerary({ ...guestItinerary, destinations }));
+      setGuestItinerary(writeGuestItinerary({ ...guestItinerary, destinations: remaining }));
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Destinasi tidak dapat dihapus dari draf itinerary."
+          : "Destinasi tidak dapat dihapus dari draf rencana perjalanan."
       );
     }
   };
@@ -176,20 +184,20 @@ export default function HomePage() {
         setGuestItinerary(
           writeGuestItinerary({ ...guestItinerary, saveRequested: true })
         );
-        toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan itinerary.");
+        toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan rencana perjalanan.");
         router.push("/login");
       } catch (err) {
         toast.error(
           err instanceof Error
             ? err.message
-            : "Permintaan simpan itinerary tidak dapat disimpan."
+            : "Permintaan simpan rencana perjalanan tidak dapat disimpan."
         );
       }
       return;
     }
 
     if (user.role !== "tourist") {
-      toast.error("Simpan itinerary memerlukan akun Wisatawan.");
+      toast.error("Simpan rencana perjalanan memerlukan akun Wisatawan.");
       return;
     }
 
@@ -215,11 +223,11 @@ export default function HomePage() {
       );
       clearGuestItinerary();
       setGuestItinerary(null);
-      toast.success("Itinerary berhasil disimpan ke akun Anda.");
+      toast.success("Rencana perjalanan berhasil disimpan ke akun Anda.");
       router.push(`/itineraries/${itineraryId}`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Itinerary gagal disimpan ke akun."
+        err instanceof Error ? err.message : "Rencana perjalanan gagal disimpan ke akun."
       );
     } finally {
       setSavingGuestItinerary(false);
@@ -274,7 +282,7 @@ export default function HomePage() {
                   <div className="flex items-center gap-2 text-primary">
                     <Clock3 className="h-4 w-4" strokeWidth={1.8} />
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]">
-                      Draf itinerary sementara
+                      Draf rencana perjalanan sementara
                     </span>
                   </div>
                   <h2 className="mt-1 font-serif text-2xl font-medium text-[#1C1917]">
@@ -293,11 +301,12 @@ export default function HomePage() {
                       try {
                         clearGuestItinerary();
                         setGuestItinerary(null);
+                        syncSavedIds([]);
                       } catch (err) {
                         toast.error(
                           err instanceof Error
                             ? err.message
-                            : "Draf itinerary tidak dapat dihapus."
+                            : "Draf rencana perjalanan tidak dapat dihapus."
                         );
                       }
                     }}
@@ -334,7 +343,7 @@ export default function HomePage() {
                       type="button"
                       onClick={() => removeGuestDestination(destination.id)}
                       aria-label={`Hapus ${destination.name} dari draf`}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary cursor-pointer"
                     >
                       <X className="h-4 w-4" strokeWidth={1.8} />
                     </button>
@@ -419,6 +428,7 @@ export default function HomePage() {
                               >
                                 <DestinationImage
                                   photoUrls={dest.photoUrls}
+                                  slug={dest.slug}
                                   name={dest.name}
                                   categoryName={
                                     safeParseJson<Destination["categories"]>(dest.categories, [])[0]?.name
@@ -451,13 +461,30 @@ export default function HomePage() {
                                   <span className="text-sm font-semibold tabular-nums text-foreground">
                                     {formatIdr(dest.ticketPriceIdr)}
                                   </span>
-                                  <button
-                                    type="button"
-                                    className="rounded-full border border-[#E7E5E0] px-3 py-1.5 text-xs font-medium transition-all hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
-                                    onClick={() => setSelectedForItinerary(dest)}
-                                  >
-                                    + Itinerary
-                                  </button>
+                                  {(() => {
+                                    const saved = isSaved(dest.id);
+                                    return (
+                                      <button
+                                        type="button"
+                                        disabled={saved}
+                                        className={
+                                          saved
+                                            ? "inline-flex items-center gap-1 rounded-full border border-[#D6D3CD] bg-[#E7E5E0] px-3 py-1.5 text-xs font-medium text-[#78716C] cursor-not-allowed"
+                                            : "rounded-full border border-[#E7E5E0] px-3 py-1.5 text-xs font-medium transition-all hover:border-primary hover:bg-primary hover:text-white cursor-pointer"
+                                        }
+                                        onClick={() => !saved && setSelectedForItinerary(dest)}
+                                      >
+                                        {saved ? (
+                                          <>
+                                            <Check className="h-3 w-3" strokeWidth={2.2} />
+                                            Tersimpan
+                                          </>
+                                        ) : (
+                                          "+ Rencana"
+                                        )}
+                                      </button>
+                                    );
+                                  })()}
                                 </div>
                               </div>
                             </article>

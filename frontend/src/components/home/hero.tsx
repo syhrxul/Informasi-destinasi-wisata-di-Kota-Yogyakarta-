@@ -56,6 +56,21 @@ export function HomeHero({
 
       <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-7xl items-center gap-12 px-4 pb-20 pt-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pb-24 lg:pt-8">
         <div className="lg:col-span-7">
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: EASE }}
+            className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[#E9D8BF]"
+          >
+            <span className="h-[1.5px] w-9 bg-[#F3C77A]" aria-hidden />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FBF4E8]/90">
+              Dinas Pariwisata Kota Yogyakarta
+            </span>
+            <span className="text-[#F3C77A]/70" aria-hidden>&middot;</span>
+            <span className="font-serif text-[14px] italic tracking-wide text-[#F3C77A]">
+              Hamemayu Hayuning Bawana
+            </span>
+          </motion.div>
 
           <SplitHeadline
             text="Jelajahi *Pusaka* dan Sudut *Tenang* Yogyakarta"
