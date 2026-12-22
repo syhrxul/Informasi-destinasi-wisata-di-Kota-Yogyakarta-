@@ -41,7 +41,7 @@ import {
   type Destination,
   type OpeningHoursMap,
 } from "@/lib/api";
-import { formatDuration, formatIdr, safeParseJson } from "@/lib/utils";
+import { formatDuration, formatIdr, resolveDestinationPhotos, safeParseJson } from "@/lib/utils";
 
 const DAY_LABELS: Record<string, string> = {
   monday: "Senin",
@@ -99,7 +99,7 @@ export default function DestinationDetailPage({
     void loadDetail();
   }, [loadDetail]);
 
-  const photos = safeParseJson<string[]>(destination?.photoUrls, []);
+  const photos = resolveDestinationPhotos(destination?.photoUrls, destination?.slug);
   const facilities = safeParseJson<string[]>(destination?.facilities, []);
   const accessibility = safeParseJson<string[]>(
     destination?.accessibilityFeatures,
@@ -208,6 +208,7 @@ export default function DestinationDetailPage({
               >
                 <DestinationImage
                   photoUrls={photos}
+                  slug={destination.slug}
                   name={destination.name}
                   categoryName={categories[0]?.name}
                   className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -229,6 +230,7 @@ export default function DestinationDetailPage({
                 >
                   <DestinationImage
                     photoUrls={photos}
+                    slug={destination.slug}
                     name={destination.name}
                     categoryName={categories[0]?.name}
                     className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"

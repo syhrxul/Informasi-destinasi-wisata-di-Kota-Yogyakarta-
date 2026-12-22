@@ -129,7 +129,7 @@ export const SHOWCASE: ShowcaseItem[] = [
     label: "Cagar Budaya",
   },
   {
-    slug: "taman-pintar-yogyakarta",
+    slug: "taman-pintar",
     name: "Taman Pintar",
     area: "Gondomanan",
     image: "/images/taman-pintar-yogyakarta.jpg",
@@ -139,7 +139,7 @@ export const SHOWCASE: ShowcaseItem[] = [
     label: "Museum",
   },
   {
-    slug: "kawasan-malioboro",
+    slug: "malioboro",
     name: "Kawasan Malioboro",
     area: "Gedongtengen",
     image: "/images/jalan-malioboro.jpg",

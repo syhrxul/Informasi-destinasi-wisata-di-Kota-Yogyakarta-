@@ -187,6 +187,7 @@ export default function HomePage() {
                               >
                                 <DestinationImage
                                   photoUrls={dest.photoUrls}
+                                  slug={dest.slug}
                                   name={dest.name}
                                   categoryName={
                                     safeParseJson<Destination["categories"]>(dest.categories, [])[0]?.name

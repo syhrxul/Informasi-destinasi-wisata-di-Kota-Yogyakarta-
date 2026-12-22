@@ -115,7 +115,7 @@ const SEED_REVIEWS: DestinationReview[] = [
   },
   {
     id: "rev-13",
-    slug: "taman-pintar-yogyakarta",
+    slug: "taman-pintar",
     authorName: "Intan Permata",
     rating: 5,
     comment: "Anak-anak betah sekali mencoba alat peraga sains dan menonton pertunjukan di planetarium.",
@@ -123,7 +123,7 @@ const SEED_REVIEWS: DestinationReview[] = [
   },
   {
     id: "rev-14",
-    slug: "kawasan-malioboro",
+    slug: "malioboro",
     authorName: "Rizky Maulana",
     rating: 4,
     comment: "Jalur pedestrian sekarang jauh lebih rapi dan nyaman untuk jalan sore sambil menikmati kuliner khas Jogja.",

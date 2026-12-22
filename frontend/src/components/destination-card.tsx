@@ -28,21 +28,24 @@ import {
   formatDuration,
   formatIdr,
   formatShortAddress,
+  resolveDestinationPhotos,
   safeParseJson,
 } from "@/lib/utils";
 
 export function DestinationImage({
   photoUrls,
+  slug,
   name,
   categoryName,
   className,
 }: {
   photoUrls: unknown;
+  slug?: string;
   name: string;
   categoryName?: string;
   className?: string;
 }) {
-  const urls = safeParseJson<string[]>(photoUrls, []);
+  const urls = resolveDestinationPhotos(photoUrls, slug);
   const [failed, setFailed] = useState(false);
   const src = urls[0];
 
@@ -270,6 +273,7 @@ export function DestinationCard({
         >
           <DestinationImage
             photoUrls={destination.photoUrls}
+            slug={destination.slug}
             name={destination.name}
             categoryName={categories[0]?.name}
             className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105"

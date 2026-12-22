@@ -23,14 +23,26 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth-provider";
-import { api, type ItinerarySummary } from "@/lib/api";
+import { api, type Destination, type ItinerarySummary } from "@/lib/api";
 import { formatDateId, formatIdr } from "@/lib/utils";
 
 export default function ItinerariesPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { savedIds, unmarkSaved } = useItineraryTracker();
-  const localSavedDestinations = DEMO_DESTINATIONS.filter((d) => savedIds.has(d.id));
+  const [catalogDestinations, setCatalogDestinations] = useState<Destination[]>(DEMO_DESTINATIONS);
+
+  useEffect(() => {
+    if (user || savedIds.size === 0) return;
+    api.destinations
+      .list({ limit: 50 })
+      .then((res) => {
+        if (res.items.length > 0) setCatalogDestinations(res.items);
+      })
+      .catch(() => {});
+  }, [user, savedIds]);
+
+  const localSavedDestinations = catalogDestinations.filter((d) => savedIds.has(d.id));
   const [items, setItems] = useState<ItinerarySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

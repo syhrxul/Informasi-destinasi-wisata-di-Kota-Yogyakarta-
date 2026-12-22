@@ -283,7 +283,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
   },
   {
     id: "demo-taman-pintar",
-    slug: "taman-pintar-yogyakarta",
+    slug: "taman-pintar",
     name: "Taman Pintar Yogyakarta",
     kind: "attraction",
     summary: "Pusat sains interaktif, zona peraga edukasi, dan planetarium untuk keluarga dan pelajar.",
@@ -312,7 +312,7 @@ export const DEMO_DESTINATIONS: Destination[] = [
   },
   {
     id: "demo-malioboro",
-    slug: "kawasan-malioboro",
+    slug: "malioboro",
     name: "Kawasan Malioboro",
     kind: "attraction",
     summary: "Koridor pedestrian ikonik sumbu filosofis Yogyakarta dengan kuliner malam, andong, dan sentra batik.",

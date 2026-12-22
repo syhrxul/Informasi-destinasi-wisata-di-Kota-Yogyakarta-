@@ -55,22 +55,20 @@ export function ItineraryTrackerProvider({ children }: { children: React.ReactNo
     api.itineraries
       .list()
       .then(async (res) => {
-        if (!active || res.items.length === 0) return;
+        if (!active) return;
         const details = await Promise.all(
           res.items.slice(0, 10).map((it) => api.itineraries.get(it.id).catch(() => null))
         );
         if (!active) return;
-        setSavedIds((prev) => {
-          const next = new Set(prev);
-          for (const d of details) {
-            if (!d) continue;
-            for (const stop of d.stops) {
-              next.add(stop.destinationId);
-            }
+        const next = new Set<string>();
+        for (const d of details) {
+          if (!d) continue;
+          for (const stop of d.stops) {
+            next.add(stop.destinationId);
           }
-          writeLocalIds(next);
-          return next;
-        });
+        }
+        writeLocalIds(next);
+        setSavedIds(next);
       })
       .catch(() => {});
     return () => {

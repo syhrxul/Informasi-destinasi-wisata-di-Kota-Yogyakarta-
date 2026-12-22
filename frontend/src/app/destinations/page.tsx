@@ -37,7 +37,7 @@ import {
   type DestinationCategory,
   type DestinationKind,
 } from "@/lib/api";
-import { cn, safeParseJson } from "@/lib/utils";
+import { cn, resolveDestinationPhotos } from "@/lib/utils";
 
 const ACCESSIBILITY_OPTIONS = [
   "Jalur kursi roda",
@@ -145,7 +145,7 @@ function DestinationsContent() {
           latitude: d.latitude as number,
           longitude: d.longitude as number,
           ticketPriceIdr: d.ticketPriceIdr,
-          photoUrl: safeParseJson<string[]>(d.photoUrls, [])[0],
+          photoUrl: resolveDestinationPhotos(d.photoUrls, d.slug)[0],
         })),
     [filteredItems]
   );
