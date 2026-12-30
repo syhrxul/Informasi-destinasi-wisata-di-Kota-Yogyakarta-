@@ -36,6 +36,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/components/auth-provider";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
 import {
   api,
   type Destination,
@@ -51,6 +52,7 @@ export default function ItineraryWorkspacePage({
   const { id } = use(params);
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { markSaved, unmarkSaved } = useItineraryTracker();
 
   const [itinerary, setItinerary] = useState<ItineraryDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,6 +135,7 @@ export default function ItineraryWorkspacePage({
       return;
     }
     await persistStopIds([...currentIds, dest.id]);
+    markSaved(dest.id);
     setSearchQuery("");
     setSearchResults([]);
     toast.success(`${dest.name} ditambahkan.`);
@@ -153,6 +156,7 @@ export default function ItineraryWorkspacePage({
       .map((s) => s.destinationId)
       .filter((sid) => sid !== destinationId);
     await persistStopIds(ids);
+    unmarkSaved(destinationId);
     toast.success("Perhentian dihapus dari rute.");
   };
 
@@ -212,7 +216,7 @@ export default function ItineraryWorkspacePage({
           <div className="mx-auto max-w-xl py-12">
             <EmptyState
               title="Akses Terbatas"
-              description="Silakan masuk dengan akun wisatawan untuk membuka workspace itinerary."
+              description="Silakan masuk dengan akun wisatawan untuk membuka ruang kerja rencana perjalanan."
               actionLabel="Masuk"
               onAction={() => router.push("/login")}
             />

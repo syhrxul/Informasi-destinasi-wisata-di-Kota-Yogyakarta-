@@ -63,3 +63,39 @@ export function formatDateId(dateInput: string | null | undefined): string {
     year: "numeric",
   }).format(date);
 }
+
+const LOCAL_PHOTO_BY_SLUG: Record<string, string> = {
+  "taman-sari-yogyakarta": "/images/taman-sari-yogyakarta.jpg",
+  "kampung-pusaka-kotagede": "/images/kampung-pusaka-kotagede.jpg",
+  "kampung-wisata-prawirotaman": "/images/kampung-wisata-prawirotaman.jpg",
+  "museum-sonobudoyo": "/images/museum-sonobudoyo.jpg",
+  "kampung-wisata-tahunan": "/images/kampung-wisata-tahunan.jpg",
+  "museum-benteng-vredeburg": "/images/museum-benteng-vredeburg.jpg",
+  "museum-affandi-yogyakarta": "/images/museum-affandi-yogyakarta.jpg",
+  "pasar-beringharjo": "/images/pasar-beringharjo.jpg",
+  "keraton-yogyakarta": "/images/keraton-yogyakarta.jpg",
+  "masjid-gedhe-kauman": "/images/masjid-gedhe-kauman.jpg",
+  "taman-pintar": "/images/taman-pintar-yogyakarta.jpg",
+  "taman-pintar-yogyakarta": "/images/taman-pintar-yogyakarta.jpg",
+  malioboro: "/images/jalan-malioboro.jpg",
+  "kawasan-malioboro": "/images/jalan-malioboro.jpg",
+};
+
+export function normalizePhotoUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  // Ubah URL lokal seed (http://localhost:3000/images/...) menjadi path relatif agar aman di semua domain/port
+  return trimmed.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/images\/)/i, "$3");
+}
+
+export function resolveDestinationPhotos(photoUrls: unknown, slug?: string): string[] {
+  const parsed = safeParseJson<string[]>(photoUrls, [])
+    .filter((u): u is string => typeof u === "string")
+    .map(normalizePhotoUrl)
+    .filter(Boolean);
+  if (parsed.length > 0) return parsed;
+  if (slug && LOCAL_PHOTO_BY_SLUG[slug]) {
+    return [LOCAL_PHOTO_BY_SLUG[slug]];
+  }
+  return [];
+}

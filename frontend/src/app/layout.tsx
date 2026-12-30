@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
-import { SmoothScroll } from "@/components/smooth-scroll";
+import { ItineraryTrackerProvider } from "@/components/itinerary-tracker";
 import { paletteInitScript } from "@/lib/palette";
 import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
@@ -52,9 +52,9 @@ export default function RootLayout({
         >
           Lewati ke konten utama
         </a>
-        <SmoothScroll>
-          <ScrollProgress />
-          <AuthProvider>
+        <ScrollProgress />
+        <AuthProvider>
+          <ItineraryTrackerProvider>
             {children}
             <Toaster
               position="bottom-right"
@@ -66,8 +66,8 @@ export default function RootLayout({
                 },
               }}
             />
-          </AuthProvider>
-        </SmoothScroll>
+          </ItineraryTrackerProvider>
+        </AuthProvider>
       </body>
     </html>
   );

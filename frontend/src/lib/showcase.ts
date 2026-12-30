@@ -86,7 +86,7 @@ export const SHOWCASE: ShowcaseItem[] = [
     tagline: "Pasar tradisional tertua sejak 1758 dengan gerbang kolonial ikonik, pusat batik, dan jamu.",
     tone: "kunyit",
     price: "Gratis",
-    label: "Kuliner & Heritage",
+    label: "Kuliner & Pusaka",
   },
   {
     slug: "museum-affandi-yogyakarta",
@@ -129,7 +129,7 @@ export const SHOWCASE: ShowcaseItem[] = [
     label: "Cagar Budaya",
   },
   {
-    slug: "taman-pintar-yogyakarta",
+    slug: "taman-pintar",
     name: "Taman Pintar",
     area: "Gondomanan",
     image: "/images/taman-pintar-yogyakarta.jpg",
@@ -139,14 +139,14 @@ export const SHOWCASE: ShowcaseItem[] = [
     label: "Museum",
   },
   {
-    slug: "kawasan-malioboro",
+    slug: "malioboro",
     name: "Kawasan Malioboro",
     area: "Gedongtengen",
     image: "/images/jalan-malioboro.jpg",
     tagline: "Koridor pedestrian ikonik Yogyakarta dengan andong, kuliner malam lesehan, dan sentra batik.",
     tone: "sogan",
     price: "Gratis",
-    label: "Kuliner & Heritage",
+    label: "Kuliner & Pusaka",
   },
 ];
 
@@ -154,5 +154,5 @@ export const FALLBACK_CATEGORIES = [
   { name: "Cagar Budaya", slug: "cagar-budaya" },
   { name: "Desa Wisata", slug: "desa-wisata" },
   { name: "Museum", slug: "museum" },
-  { name: "Kuliner & Heritage", slug: "kuliner-heritage" },
+  { name: "Kuliner & Pusaka", slug: "kuliner-heritage" },
 ];

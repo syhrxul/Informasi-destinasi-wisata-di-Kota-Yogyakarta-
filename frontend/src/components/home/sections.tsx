@@ -300,7 +300,7 @@ export function ItineraryCta() {
           <div>
             <SectionHeading
               index="06"
-              eyebrow="Itinerary Planner"
+              eyebrow="Perencana Rute"
               dark
               title={
                 <>
@@ -308,7 +308,7 @@ export function ItineraryCta() {
                   <span className="text-gilded italic">tanpa repot.</span>
                 </>
               }
-              description="Tambahkan destinasi ke draf itinerary langsung dari landing page tanpa login. Draf tersimpan selama 1 jam; masuk untuk menyimpannya ke akun."
+              description="Pilih destinasi favorit, atur urutannya, dan biarkan SapaJogja menghitung estimasi durasi serta total biaya tiket secara otomatis."
             />
 
             <Stagger className="mb-10 grid gap-3 sm:grid-cols-3" gap={0.1}>
@@ -333,10 +333,10 @@ export function ItineraryCta() {
             <div className="flex flex-wrap gap-3">
               <Magnetic>
                 <Link
-                  href="#pilih-destinasi-itinerary"
+                  href="/itineraries"
                   className="shine inline-flex h-12 items-center gap-2 rounded-full bg-primary px-7 font-semibold text-white transition-colors hover:bg-primary-hover"
                 >
-                  Mulai Susun Itinerary
+                  Mulai Susun Rencana
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </Link>
               </Magnetic>

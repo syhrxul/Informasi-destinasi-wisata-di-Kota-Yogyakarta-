@@ -569,7 +569,7 @@ export function getRoleLabel(role: UserRole): string {
     destination_manager: "Pengelola Destinasi",
     tourism_officer: "Staf Dinas",
     tourism_head: "Kepala Dinas",
-    system_admin: "System Admin",
+    system_admin: "Admin Sistem",
   };
   return labels[role] ?? role;
 }

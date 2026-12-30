@@ -9,8 +9,10 @@ import {
   Users,
   ExternalLink,
   Plus,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Star,
 } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
@@ -18,6 +20,9 @@ import {
   AddToItineraryModal,
   DestinationImage,
 } from "@/components/destination-card";
+import { DestinationReviews } from "@/components/destination-reviews";
+import { useItineraryTracker } from "@/components/itinerary-tracker";
+import { getReviewStats, REVIEWS_EVENT } from "@/lib/reviews";
 import { MapView } from "@/components/map-view";
 import { ErrorState } from "@/components/state-blocks";
 import { Button } from "@/components/ui/button";
@@ -36,7 +41,7 @@ import {
   type Destination,
   type OpeningHoursMap,
 } from "@/lib/api";
-import { formatDuration, formatIdr, safeParseJson } from "@/lib/utils";
+import { formatDuration, formatIdr, resolveDestinationPhotos, safeParseJson } from "@/lib/utils";
 
 const DAY_LABELS: Record<string, string> = {
   monday: "Senin",
@@ -60,11 +65,20 @@ export default function DestinationDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = use(params);
+  const { isSaved } = useItineraryTracker();
   const [destination, setDestination] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [itineraryModalOpen, setItineraryModalOpen] = useState(false);
+  const [ratingStats, setRatingStats] = useState(() => getReviewStats(slug));
+
+  useEffect(() => {
+    const sync = () => setRatingStats(getReviewStats(slug));
+    sync();
+    window.addEventListener(REVIEWS_EVENT, sync);
+    return () => window.removeEventListener(REVIEWS_EVENT, sync);
+  }, [slug]);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -85,7 +99,7 @@ export default function DestinationDetailPage({
     void loadDetail();
   }, [loadDetail]);
 
-  const photos = safeParseJson<string[]>(destination?.photoUrls, []);
+  const photos = resolveDestinationPhotos(destination?.photoUrls, destination?.slug);
   const facilities = safeParseJson<string[]>(destination?.facilities, []);
   const accessibility = safeParseJson<string[]>(
     destination?.accessibilityFeatures,
@@ -157,6 +171,20 @@ export default function DestinationDetailPage({
                     Keramaian: {popularity.label}
                   </StatusBadge>
                 )}
+                {ratingStats.count > 0 && (
+                  <a
+                    href="#ulasan-destinasi"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#B45309] transition-colors hover:bg-[#FEF3C7]"
+                  >
+                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                    <span className="tabular-nums">
+                      {ratingStats.average.toFixed(1).replace(".", ",")}
+                    </span>
+                    <span className="font-normal text-[#92400E]">
+                      ({ratingStats.count} ulasan)
+                    </span>
+                  </a>
+                )}
               </div>
 
               <h1 className="font-serif text-3xl font-medium tracking-tight text-[#1C1917] sm:text-4xl">
@@ -180,6 +208,7 @@ export default function DestinationDetailPage({
               >
                 <DestinationImage
                   photoUrls={photos}
+                  slug={destination.slug}
                   name={destination.name}
                   categoryName={categories[0]?.name}
                   className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -201,6 +230,7 @@ export default function DestinationDetailPage({
                 >
                   <DestinationImage
                     photoUrls={photos}
+                    slug={destination.slug}
                     name={destination.name}
                     categoryName={categories[0]?.name}
                     className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -388,6 +418,13 @@ export default function DestinationDetailPage({
                     )}
                   </TabsContent>
                 </Tabs>
+
+                <div className="mt-10">
+                  <DestinationReviews
+                    slug={destination.slug}
+                    destinationName={destination.name}
+                  />
+                </div>
               </div>
 
               {/* Sticky Utility Card */}
@@ -431,14 +468,33 @@ export default function DestinationDetailPage({
                     </div>
                     <Separator />
 
-                    <Button
-                      size="lg"
-                      className="w-full"
-                      onClick={() => setItineraryModalOpen(true)}
-                    >
-                      <Plus className="h-4 w-4" strokeWidth={1.75} />
-                      Tambahkan ke Itinerary
-                    </Button>
+                    {(() => {
+                      const saved = isSaved(destination.id);
+                      return (
+                        <Button
+                          size="lg"
+                          disabled={saved}
+                          className={
+                            saved
+                              ? "w-full border border-[#D6D3CD] bg-[#E7E5E0] text-[#78716C] opacity-100 cursor-not-allowed hover:bg-[#E7E5E0]"
+                              : "w-full"
+                          }
+                          onClick={() => !saved && setItineraryModalOpen(true)}
+                        >
+                          {saved ? (
+                            <>
+                              <Check className="h-4 w-4" strokeWidth={2} />
+                              Sudah di Rencana Perjalanan
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-4 w-4" strokeWidth={1.75} />
+                              Tambahkan ke Rencana Perjalanan
+                            </>
+                          )}
+                        </Button>
+                      );
+                    })()}
                   </CardContent>
                 </Card>
               </div>
