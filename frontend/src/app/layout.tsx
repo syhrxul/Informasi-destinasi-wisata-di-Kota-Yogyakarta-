@@ -1,34 +1,28 @@
 import type { Metadata } from "next";
-import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Young_Serif, Red_Hat_Text } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/auth-provider";
 import { ItineraryTrackerProvider } from "@/components/itinerary-tracker";
-import { paletteInitScript } from "@/lib/palette";
-import { ScrollProgress } from "@/components/ui/motion-kit";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const youngSerif = Young_Serif({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-newsreader",
+  weight: ["400"],
+  variable: "--font-young-serif",
+  display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const redHatText = Red_Hat_Text({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plus-jakarta",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-red-hat-text",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "SapaJogja — Sistem Informasi & Rekomendasi Destinasi Wisata Kota Yogyakarta",
+  title: "SapaJogja — Panduan & Rekomendasi Destinasi Wisata Kota Yogyakarta",
   description:
-    "Temukan cagar budaya, desa wisata, hingga destinasi alternatif terverifikasi di Kota Yogyakarta dan susun rencana perjalanan Anda.",
+    "Temukan cagar budaya, desa wisata, museum, dan sudut tenang terverifikasi di Kota Yogyakarta lengkap dengan tiket resmi, ulasan, peta, dan penyusun rute harian.",
 };
 
 export default function RootLayout({
@@ -39,20 +33,16 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      suppressHydrationWarning
-      className={`${newsreader.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      data-scroll-behavior="smooth"
+      className={`${youngSerif.variable} ${redHatText.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: paletteInitScript }} />
-      </head>
-      <body className="min-h-screen bg-[#FAF9F6] text-[#1C1917] antialiased">
+      <body className="min-h-screen bg-[#FAF8F4] text-[#181614] font-sans antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#9A3412] focus:px-4 py-2 focus:text-sm focus:font-semibold focus:text-[#FAF8F4] focus:shadow-lg focus:outline-none"
         >
           Lewati ke konten utama
         </a>
-        <ScrollProgress />
         <AuthProvider>
           <ItineraryTrackerProvider>
             {children}
@@ -61,8 +51,9 @@ export default function RootLayout({
               toastOptions={{
                 style: {
                   background: "#FFFFFF",
-                  color: "#1C1917",
-                  border: "1px solid #E7E5E0",
+                  color: "#181614",
+                  border: "1px solid #E6E0D6",
+                  fontFamily: "var(--font-red-hat-text), sans-serif",
                 },
               }}
             />

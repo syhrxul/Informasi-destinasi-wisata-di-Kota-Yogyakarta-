@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface LogoProps {
   size?: "sm" | "md" | "lg";
+  variant?: "default" | "light";
   showWordmark?: boolean;
   href?: string;
   className?: string;
@@ -10,53 +11,54 @@ interface LogoProps {
 }
 
 /**
- * Ikon SapaJogja: Siluet Tugu Yogyakarta (Tugu Pal Putih) berpadu bingkai pin pusaka.
+ * Ikon SapaJogja: Siluet Tugu Yogyakarta (Tugu Pal Putih).
  */
-export function TuguJogjaIcon({ className }: { className?: string }) {
+export function TuguJogjaIcon({
+  className,
+  light = false,
+}: {
+  className?: string;
+  light?: boolean;
+}) {
+  const gold = light ? "#F2CB7F" : "#D9A441";
   return (
     <svg
       viewBox="0 0 36 36"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0 text-primary", className)}
+      className={cn(
+        "shrink-0",
+        light ? "text-[#FAF8F4]" : "text-[#9A3412]",
+        className
+      )}
       aria-hidden="true"
     >
-      {/* Lingkaran / aura sumbu filosofis di belakang Tugu */}
-      <circle
-        cx="18"
-        cy="17"
-        r="13.5"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeDasharray="2.5 2.5"
-        opacity="0.4"
-      />
       {/* Mustaka / puncak runcing emas Tugu Jogja */}
       <path
         d="M18 3L19.4 8.2H16.6L18 3Z"
-        fill="#D9A441"
+        fill={gold}
         stroke="currentColor"
-        strokeWidth="1.15"
+        strokeWidth="1.2"
         strokeLinejoin="round"
       />
       {/* Mahkota / kepala Tugu bertingkat */}
       <path
         d="M13.8 9.2H22.2M14.6 11.2H21.4"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.7"
         strokeLinecap="round"
       />
       {/* Badan tugu meruncing */}
       <path
         d="M15.6 11.4L14.5 24.5H21.5L20.4 11.4"
         stroke="currentColor"
-        strokeWidth="1.65"
+        strokeWidth="1.7"
         strokeLinejoin="round"
       />
       {/* Ornamen garis tengah Tugu */}
       <path
         d="M18 14V21.5"
-        stroke="#D9A441"
+        stroke={gold}
         strokeWidth="1.5"
         strokeLinecap="round"
       />
@@ -64,7 +66,7 @@ export function TuguJogjaIcon({ className }: { className?: string }) {
       <path
         d="M11.5 24.8H24.5M9.2 28H26.8"
         stroke="currentColor"
-        strokeWidth="1.75"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
       {/* Dasar lengkung sumbu */}
@@ -84,24 +86,27 @@ export const JogloPinIcon = TuguJogjaIcon;
 
 export function Logo({
   size = "md",
+  variant = "default",
   showWordmark = true,
   href = "/",
   className,
   wordmarkClassName,
 }: LogoProps) {
+  const isLight = variant === "light";
   const iconSize =
-    size === "sm" ? "w-7 h-7" : size === "lg" ? "w-10 h-10" : "w-8 h-8";
+    size === "sm" ? "w-6 h-6" : size === "lg" ? "w-9 h-9" : "w-7 h-7";
   const textSize =
-    size === "sm" ? "text-lg" : size === "lg" ? "text-2xl" : "text-xl";
+    size === "sm" ? "text-lg" : size === "lg" ? "text-2xl" : "text-[1.35rem]";
   const gap = size === "sm" ? "gap-2" : "gap-2.5";
 
   const content = (
     <span className={cn("inline-flex items-center", gap, className)}>
-      <TuguJogjaIcon className={iconSize} />
+      <TuguJogjaIcon className={iconSize} light={isLight} />
       {showWordmark && (
         <span
           className={cn(
-            "font-serif font-semibold tracking-tight text-[#1C1917]",
+            "font-serif font-normal tracking-[-0.015em]",
+            isLight ? "text-[#FAF8F4]" : "text-[#181614]",
             textSize,
             wordmarkClassName
           )}
@@ -115,7 +120,10 @@ export function Logo({
   if (!href) return content;
 
   return (
-    <Link href={href} className="inline-flex items-center focus:outline-none">
+    <Link
+      href={href}
+      className="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3412]/50 rounded-md"
+    >
       {content}
     </Link>
   );

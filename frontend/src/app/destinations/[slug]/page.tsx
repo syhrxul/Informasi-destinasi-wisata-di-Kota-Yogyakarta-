@@ -26,10 +26,7 @@ import { getReviewStats, REVIEWS_EVENT } from "@/lib/reviews";
 import { MapView } from "@/components/map-view";
 import { ErrorState } from "@/components/state-blocks";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton, StatusBadge } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +38,13 @@ import {
   type Destination,
   type OpeningHoursMap,
 } from "@/lib/api";
-import { formatDuration, formatIdr, resolveDestinationPhotos, safeParseJson } from "@/lib/utils";
+import {
+  cn,
+  formatDuration,
+  formatIdr,
+  resolveDestinationPhotos,
+  safeParseJson,
+} from "@/lib/utils";
 
 const DAY_LABELS: Record<string, string> = {
   monday: "Senin",
@@ -54,9 +57,9 @@ const DAY_LABELS: Record<string, string> = {
 };
 
 const POPULARITY_MAP = {
-  low: { label: "Sepi / Tenang", color: "#15803D" },
-  medium: { label: "Sedang", color: "#B45309" },
-  high: { label: "Ramai", color: "#B91C1C" },
+  low: { label: "Sepi / Tenang", bg: "bg-[#2F5D3A] text-[#FAF8F4]" },
+  medium: { label: "Sedang", bg: "bg-[#A15C07] text-[#FAF8F4]" },
+  high: { label: "Ramai", bg: "bg-[#9A3412] text-[#FAF8F4]" },
 };
 
 export default function DestinationDetailPage({
@@ -71,6 +74,7 @@ export default function DestinationDetailPage({
   const [error, setError] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [itineraryModalOpen, setItineraryModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"info" | "hours" | "facilities">("info");
   const [ratingStats, setRatingStats] = useState(() => getReviewStats(slug));
 
   useEffect(() => {
@@ -117,20 +121,24 @@ export default function DestinationDetailPage({
   const popularity = destination?.popularityLevel
     ? POPULARITY_MAP[destination.popularityLevel]
     : null;
+  const saved = destination ? isSaved(destination.id) : false;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F4]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 lg:px-12"
+      >
         {loading ? (
           <div className="space-y-6">
             <Skeleton className="h-6 w-64" />
             <Skeleton className="h-10 w-96" />
-            <Skeleton className="h-80 w-full rounded-xl" />
+            <Skeleton className="h-96 w-full rounded-2xl" />
             <div className="grid gap-8 lg:grid-cols-12">
-              <Skeleton className="lg:col-span-8 h-64 rounded-xl" />
-              <Skeleton className="lg:col-span-4 h-64 rounded-xl" />
+              <Skeleton className="lg:col-span-8 h-64 rounded-2xl" />
+              <Skeleton className="lg:col-span-4 h-64 rounded-2xl" />
             </div>
           </div>
         ) : error || !destination ? (
@@ -140,71 +148,73 @@ export default function DestinationDetailPage({
           />
         ) : (
           <div className="space-y-8">
-            {/* Breadcrumb & Header */}
-            <div className="space-y-3">
-              <nav className="flex items-center gap-1.5 text-xs text-[#6B655E]">
-                <Link href="/" className="hover:text-[#1C1917]">
+            {/* Breadcrumb & Judul */}
+            <div className="space-y-4">
+              <nav className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#3F3A34]">
+                <Link href="/" className="hover:text-[#9A3412]">
                   Beranda
                 </Link>
-                <ChevronRight className="h-3.5 w-3.5" />
-                <Link href="/destinations" className="hover:text-[#1C1917]">
+                <ChevronRight className="h-3.5 w-3.5 text-[#8A8278]" />
+                <Link href="/destinations" className="hover:text-[#9A3412]">
                   Destinasi
                 </Link>
-                <ChevronRight className="h-3.5 w-3.5" />
-                <span className="text-[#1C1917] font-medium truncate">
-                  {destination.name}
-                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#8A8278]" />
+                <span className="text-[#181614] truncate">{destination.name}</span>
               </nav>
 
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge dotColor="var(--primary)">
+                <span className="rounded-lg bg-[#9A3412] px-3 py-1 text-xs font-bold text-[#FAF8F4]">
                   {destination.kind === "tourism_village"
                     ? "Desa Wisata"
                     : "Objek Wisata"}
-                </StatusBadge>
-                <StatusBadge dotColor="#15803D">Terverifikasi</StatusBadge>
+                </span>
+                <span className="rounded-lg bg-[#181614] px-3 py-1 text-xs font-bold text-[#FAF8F4]">
+                  Terverifikasi
+                </span>
                 {destination.isAlternative && (
-                  <StatusBadge dotColor="#15803D">Alternatif Sepi</StatusBadge>
+                  <span className="rounded-lg bg-[#2F5D3A] px-3 py-1 text-xs font-bold text-[#FAF8F4]">
+                    Alternatif Sepi
+                  </span>
                 )}
                 {popularity && (
-                  <StatusBadge dotColor={popularity.color}>
+                  <span className={cn("rounded-lg px-3 py-1 text-xs font-bold", popularity.bg)}>
                     Keramaian: {popularity.label}
-                  </StatusBadge>
+                  </span>
                 )}
                 {ratingStats.count > 0 && (
                   <a
                     href="#ulasan-destinasi"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-semibold text-[#B45309] transition-colors hover:bg-[#FEF3C7]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D9A441] bg-white px-3 py-1 text-xs font-bold text-[#181614] shadow-xs hover:bg-[#FAF0E8]"
                   >
-                    <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+                    <Star className="h-3.5 w-3.5 fill-[#D9A441] text-[#D9A441]" />
                     <span className="tabular-nums">
                       {ratingStats.average.toFixed(1).replace(".", ",")}
                     </span>
-                    <span className="font-normal text-[#92400E]">
+                    <span className="font-medium text-[#3F3A34]">
                       ({ratingStats.count} ulasan)
                     </span>
                   </a>
                 )}
               </div>
 
-              <h1 className="font-serif text-3xl font-medium tracking-tight text-[#1C1917] sm:text-4xl">
+              <h1 className="font-serif text-3xl font-normal tracking-[-0.015em] text-[#181614] sm:text-5xl">
                 {destination.name}
               </h1>
 
               {destination.address && (
-                <p className="flex items-center gap-1.5 text-sm text-[#6B655E]">
-                  <MapPin className="h-4 w-4 text-primary shrink-0" strokeWidth={1.6} />
+                <p className="flex items-center gap-2 text-sm font-medium text-[#3F3A34]">
+                  <MapPin className="h-4 w-4 text-[#9A3412] shrink-0" strokeWidth={2} />
                   <span>{destination.address}</span>
                 </p>
               )}
             </div>
 
-            {/* Editorial Photo Showcase (Single Hero or Multi-Photo Bento) */}
+            {/* Galeri Foto Timbul */}
             {photos.length <= 1 ? (
               <button
                 type="button"
                 onClick={() => photos[0] && setLightboxUrl(photos[0])}
-                className="group relative block aspect-[16/9] w-full overflow-hidden rounded-[26px] border border-[#E7E5E0] bg-[#1C1917] shadow-[0_24px_60px_-28px_rgba(28,25,23,0.35)] md:aspect-[21/9] cursor-pointer"
+                className="panel-elevated group relative block aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[#181614] md:aspect-[21/9] cursor-pointer"
               >
                 <DestinationImage
                   photoUrls={photos}
@@ -213,20 +223,19 @@ export default function DestinationDetailPage({
                   categoryName={categories[0]?.name}
                   className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
                 {photos[0] && (
-                  <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md transition-colors group-hover:bg-primary">
-                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-xl bg-[#181614]/85 px-4 py-2 text-xs font-bold text-[#FAF8F4] shadow-lg transition-colors group-hover:bg-[#9A3412]">
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={2} />
                     Perbesar foto
                   </span>
                 )}
               </button>
             ) : (
-              <div className="grid gap-3 md:grid-cols-12">
+              <div className="grid gap-4 md:grid-cols-12">
                 <button
                   type="button"
                   onClick={() => photos[0] && setLightboxUrl(photos[0])}
-                  className="group relative aspect-[16/10] overflow-hidden rounded-[22px] border border-[#E7E5E0] bg-[#F2EFE9] md:col-span-8 md:aspect-[16/9] cursor-pointer"
+                  className="panel-elevated group relative aspect-[16/10] overflow-hidden rounded-2xl md:col-span-8 md:aspect-[16/9] cursor-pointer"
                 >
                   <DestinationImage
                     photoUrls={photos}
@@ -236,13 +245,13 @@ export default function DestinationDetailPage({
                     className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                   />
                 </button>
-                <div className="grid grid-cols-2 gap-3 md:col-span-4 md:grid-cols-1">
+                <div className="grid grid-cols-2 gap-4 md:col-span-4 md:grid-cols-1">
                   {photos.slice(1, 3).map((url, idx) => (
                     <button
                       key={url}
                       type="button"
                       onClick={() => setLightboxUrl(url)}
-                      className="group relative aspect-[16/10] overflow-hidden rounded-[22px] border border-[#E7E5E0] bg-[#F2EFE9] cursor-pointer"
+                      className="panel-elevated group relative aspect-[16/10] overflow-hidden rounded-2xl cursor-pointer"
                     >
                       <img
                         src={url}
@@ -255,249 +264,257 @@ export default function DestinationDetailPage({
               </div>
             )}
 
-            {/* 2 Column Content */}
+            {/* Konten Utama (Kiri) + Ringkasan Sticky (Kanan) */}
             <div className="grid gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-8">
-                <Tabs defaultValue="overview">
-                  <TabsList>
-                    <TabsTrigger value="overview">Ringkasan</TabsTrigger>
-                    <TabsTrigger value="hours">Jam Buka & Fasilitas</TabsTrigger>
-                    <TabsTrigger value="accessibility">Aksesibilitas</TabsTrigger>
-                    <TabsTrigger value="location">Lokasi</TabsTrigger>
-                  </TabsList>
+              <div className="space-y-8 lg:col-span-8">
+                {/* Tab Blok Solid Kontras Tinggi (satu baris swipeable di HP) */}
+                <div className="panel-elevated rounded-2xl p-5 sm:p-8">
+                  <div className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto border-b border-[#EAE4D9] px-1 pb-4 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-5">
+                    {[
+                      { id: "info" as const, label: "Tentang" },
+                      { id: "hours" as const, label: "Jam Buka" },
+                      { id: "facilities" as const, label: "Fasilitas & Akses" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={cn(
+                          "shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer",
+                          activeTab === tab.id
+                            ? "bg-[#9A3412] text-[#FAF8F4] shadow-[0_6px_16px_-6px_rgba(154,52,18,0.45)]"
+                            : "border border-[#CFC7B9] bg-[#FAF8F4] text-[#181614] hover:border-[#9A3412]/50 hover:bg-white"
+                        )}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
 
-                  <TabsContent value="overview" className="space-y-5">
-                    {destination.summary && (
-                      <p className="text-base font-medium leading-relaxed text-[#1C1917]">
-                        {destination.summary}
-                      </p>
-                    )}
-                    <div className="prose prose-stone max-w-none text-sm leading-relaxed text-[#6B655E] whitespace-pre-line">
-                      {destination.description ||
-                        "Belum ada uraian lengkap untuk destinasi ini."}
-                    </div>
-                    {categories.length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-2">
-                        {categories.map((cat) => (
-                          <Link
-                            key={cat.slug}
-                            href={`/destinations?category=${encodeURIComponent(
-                              cat.slug
-                            )}`}
-                            className="rounded-md border border-[#E7E5E0] bg-white px-3 py-1 text-xs font-medium text-[#6B655E] hover:text-primary"
-                          >
-                            {cat.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </TabsContent>
-
-                  <TabsContent value="hours" className="space-y-6">
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#1C1917] mb-3">
-                        Jam Operasional
-                      </h3>
-                      {Object.keys(openingHours).length === 0 ? (
-                        <p className="text-sm text-[#6B655E]">
-                          Informasi jam buka belum tersedia.
+                  {activeTab === "info" && (
+                    <div className="mt-6 space-y-5">
+                      {destination.summary && (
+                        <p className="font-serif text-xl leading-snug text-[#181614]">
+                          {destination.summary}
                         </p>
-                      ) : (
-                        <div className="divide-y divide-[#E7E5E0] rounded-xl border border-[#E7E5E0] bg-white">
-                          {Object.entries(DAY_LABELS).map(([dayKey, label]) => {
-                            const slots = openingHours[dayKey] ?? [];
-                            return (
-                              <div
-                                key={dayKey}
-                                className="flex items-center justify-between px-4 py-2.5 text-sm"
-                              >
-                                <span className="font-medium text-[#1C1917]">
-                                  {label}
-                                </span>
-                                <span className="font-mono text-xs text-[#6B655E]">
-                                  {slots.length > 0
-                                    ? slots
-                                        .map((s) => `${s.open} - ${s.close}`)
-                                        .join(", ")
-                                    : "Tutup / Tidak tercatat"}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
                       )}
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-semibold text-[#1C1917] mb-3">
-                        Fasilitas Tersedia
-                      </h3>
-                      {facilities.length === 0 ? (
-                        <p className="text-sm text-[#6B655E]">
-                          Belum ada daftar fasilitas yang dicatat.
+                      {destination.description && (
+                        <p className="text-[15px] leading-relaxed text-[#3F3A34] whitespace-pre-line">
+                          {destination.description}
                         </p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {facilities.map((fac) => (
-                            <span
-                              key={fac}
-                              className="rounded-md border border-[#E7E5E0] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1917]"
+                      )}
+                      {categories.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          {categories.map((cat) => (
+                            <Link
+                              key={cat.slug}
+                              href={`/destinations?category=${encodeURIComponent(cat.slug)}`}
+                              className="rounded-lg border border-[#CFC7B9] bg-[#FAF8F4] px-3 py-1.5 text-xs font-bold text-[#181614] hover:border-[#9A3412] hover:bg-[#9A3412] hover:text-[#FAF8F4] transition-colors"
                             >
-                              {fac}
-                            </span>
+                              {cat.name}
+                            </Link>
                           ))}
                         </div>
                       )}
                     </div>
-                  </TabsContent>
+                  )}
 
-                  <TabsContent value="accessibility" className="space-y-4">
-                    <h3 className="text-sm font-semibold text-[#1C1917]">
-                      Fitur Aksesibilitas Lokasi
-                    </h3>
-                    {accessibility.length === 0 ? (
-                      <p className="text-sm text-[#6B655E]">
-                        Informasi aksesibilitas belum ditambahkan.
+                  {activeTab === "hours" && (
+                    <div className="mt-6">
+                      {Object.keys(openingHours).length === 0 ? (
+                        <p className="text-sm font-medium text-[#3F3A34]">
+                          Informasi jam operasional belum tersedia.
+                        </p>
+                      ) : (
+                        <dl className="divide-y divide-[#EAE4D9]">
+                          {Object.entries(DAY_LABELS).map(([key, label]) => {
+                            const intervals = openingHours[key] ?? [];
+                            return (
+                              <div
+                                key={key}
+                                className="flex items-center justify-between py-3 text-sm"
+                              >
+                                <dt className="font-bold text-[#181614]">{label}</dt>
+                                <dd className="font-medium tabular-nums text-[#3F3A34]">
+                                  {intervals.length > 0
+                                    ? intervals
+                                        .map((i) => `${i.open} – ${i.close} WIB`)
+                                        .join(", ")
+                                    : "Tutup"}
+                                </dd>
+                              </div>
+                            );
+                          })}
+                        </dl>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === "facilities" && (
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                      <div className="rounded-xl border border-[#E6E0D6] bg-[#FAF8F4] p-5">
+                        <h3 className="text-sm font-bold text-[#181614]">
+                          Fasilitas Umum
+                        </h3>
+                        {facilities.length === 0 ? (
+                          <p className="mt-2 text-sm text-[#3F3A34]">
+                            Belum ada data fasilitas.
+                          </p>
+                        ) : (
+                          <ul className="mt-3 space-y-2">
+                            {facilities.map((f) => (
+                              <li
+                                key={f}
+                                className="flex items-center gap-2 text-sm font-medium text-[#181614]"
+                              >
+                                <CheckCircle2
+                                  className="h-4 w-4 shrink-0 text-[#2F5D3A]"
+                                  strokeWidth={2}
+                                />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl border border-[#E6E0D6] bg-[#FAF8F4] p-5">
+                        <h3 className="text-sm font-bold text-[#181614]">
+                          Aksesibilitas
+                        </h3>
+                        {accessibility.length === 0 ? (
+                          <p className="mt-2 text-sm text-[#3F3A34]">
+                            Belum ada data aksesibilitas khusus.
+                          </p>
+                        ) : (
+                          <ul className="mt-3 space-y-2">
+                            {accessibility.map((a) => (
+                              <li
+                                key={a}
+                                className="flex items-center gap-2 text-sm font-medium text-[#181614]"
+                              >
+                                <CheckCircle2
+                                  className="h-4 w-4 shrink-0 text-[#9A3412]"
+                                  strokeWidth={2}
+                                />
+                                <span>{a}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Rating Bintang 1-5 & Komentar */}
+                <DestinationReviews
+                  slug={destination.slug}
+                  destinationName={destination.name}
+                />
+              </div>
+
+              {/* Sidebar Kanan Sticky — Info Tiket, Aksi Rencana & Peta */}
+              <aside className="space-y-6 lg:col-span-4">
+                <div className="panel-elevated sticky top-24 space-y-5 rounded-2xl p-6">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#3F3A34]">
+                      Tarif Tiket Masuk
+                    </p>
+                    <p className="mt-1 font-serif text-3xl font-normal tabular-nums text-[#181614]">
+                      {formatIdr(destination.ticketPriceIdr)}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 border-y border-[#EAE4D9] py-4 text-sm">
+                    <div className="rounded-xl bg-[#FAF8F4] p-3">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#3F3A34]">
+                        <Clock className="h-3.5 w-3.5 text-[#9A3412]" />
+                        Durasi
+                      </span>
+                      <p className="mt-1 font-bold text-[#181614] tabular-nums">
+                        {formatDuration(destination.visitDurationMinutes)}
                       </p>
-                    ) : (
-                      <ul className="grid gap-2.5 sm:grid-cols-2">
-                        {accessibility.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-center gap-2.5 rounded-lg border border-[#E7E5E0] bg-white px-3.5 py-2.5 text-sm text-[#1C1917]"
-                          >
-                            <CheckCircle2
-                              className="h-4 w-4 text-[#15803D] shrink-0"
-                              strokeWidth={1.75}
-                            />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </TabsContent>
+                    </div>
+                    <div className="rounded-xl bg-[#FAF8F4] p-3">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#3F3A34]">
+                        <Users className="h-3.5 w-3.5 text-[#9A3412]" />
+                        Suasana
+                      </span>
+                      <p className="mt-1 font-bold text-[#181614]">
+                        {popularity?.label ?? "Terbuka"}
+                      </p>
+                    </div>
+                  </div>
 
-                  <TabsContent value="location" className="space-y-4">
-                    {destination.latitude !== null &&
-                    destination.longitude !== null ? (
+                  <button
+                    type="button"
+                    disabled={saved}
+                    aria-disabled={saved}
+                    onClick={() => !saved && setItineraryModalOpen(true)}
+                    className={cn(
+                      "flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors",
+                      saved
+                        ? "border border-[#C7C2B9] bg-[#D4D0C8] text-[#7D7870] shadow-none cursor-not-allowed select-none"
+                        : "bg-[#9A3412] text-[#FAF8F4] shadow-[0_10px_24px_-8px_rgba(154,52,18,0.55)] hover:bg-[#7C2D12] active:bg-[#5B1F0B] cursor-pointer"
+                    )}
+                  >
+                    {saved ? (
                       <>
+                        <Check className="h-4 w-4" strokeWidth={2.4} />
+                        <span>Sudah di Rencana Perjalanan</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-4 w-4" strokeWidth={2.4} />
+                        <span>Tambah ke Rencana Perjalanan</span>
+                      </>
+                    )}
+                  </button>
+
+                  {destination.latitude !== null && destination.longitude !== null && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#3F3A34]">
+                          Lokasi di Peta
+                        </span>
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${destination.latitude},${destination.longitude}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#9A3412] hover:underline"
+                        >
+                          <span>Google Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                      <div className="overflow-hidden rounded-xl border border-[#DFD8CC]">
                         <MapView
                           markers={[
                             {
                               id: destination.id,
                               slug: destination.slug,
                               name: destination.name,
-                              latitude: destination.latitude,
-                              longitude: destination.longitude,
+                              latitude: Number(destination.latitude),
+                              longitude: Number(destination.longitude),
                               ticketPriceIdr: destination.ticketPriceIdr,
+                              photoUrl: photos[0],
                             },
                           ]}
-                          highlightedId={destination.id}
-                          heightClassName="h-[340px]"
+                          heightClassName="h-52"
                         />
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E5E0] bg-white p-4">
-                          <span className="font-mono text-xs text-[#6B655E]">
-                            {destination.latitude}, {destination.longitude}
-                          </span>
-                          <Button asChild variant="outline" size="sm">
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${destination.latitude},${destination.longitude}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Buka di Google Maps
-                              <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
-                            </a>
-                          </Button>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="text-sm text-[#6B655E]">
-                        Koordinat lokasi belum tersedia untuk destinasi ini.
-                      </p>
-                    )}
-                  </TabsContent>
-                </Tabs>
-
-                <div className="mt-10">
-                  <DestinationReviews
-                    slug={destination.slug}
-                    destinationName={destination.name}
-                  />
-                </div>
-              </div>
-
-              {/* Sticky Utility Card */}
-              <div className="lg:col-span-4">
-                <Card className="sticky top-24">
-                  <CardHeader className="pb-4">
-                    <CardTitle>Informasi Kunjungan</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-5">
-                    <Separator />
-                    <div className="space-y-3.5 text-sm">
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-muted-foreground">
-                          <Ticket className="h-4 w-4" strokeWidth={1.6} />
-                          Tiket Masuk
-                        </span>
-                        <span className="font-semibold tabular-nums text-foreground">
-                          {formatIdr(destination.ticketPriceIdr)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-muted-foreground">
-                          <Clock className="h-4 w-4" strokeWidth={1.6} />
-                          Estimasi Kunjungan
-                        </span>
-                        <span className="font-semibold tabular-nums text-foreground">
-                          {formatDuration(destination.visitDurationMinutes)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-muted-foreground">
-                          <Users className="h-4 w-4" strokeWidth={1.6} />
-                          Tingkat Keramaian
-                        </span>
-                        <span className="font-medium text-foreground">
-                          {popularity ? popularity.label : "Belum tercatat"}
-                        </span>
                       </div>
                     </div>
-                    <Separator />
+                  )}
 
-                    {(() => {
-                      const saved = isSaved(destination.id);
-                      return (
-                        <Button
-                          size="lg"
-                          disabled={saved}
-                          className={
-                            saved
-                              ? "w-full border border-[#D6D3CD] bg-[#E7E5E0] text-[#78716C] opacity-100 cursor-not-allowed hover:bg-[#E7E5E0]"
-                              : "w-full"
-                          }
-                          onClick={() => !saved && setItineraryModalOpen(true)}
-                        >
-                          {saved ? (
-                            <>
-                              <Check className="h-4 w-4" strokeWidth={2} />
-                              Sudah di Rencana Perjalanan
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="h-4 w-4" strokeWidth={1.75} />
-                              Tambahkan ke Rencana Perjalanan
-                            </>
-                          )}
-                        </Button>
-                      );
-                    })()}
-                  </CardContent>
-                </Card>
-              </div>
+                  <div className="flex items-center gap-2 rounded-xl bg-[#FAF8F4] px-3.5 py-2.5 text-xs font-medium text-[#3F3A34]">
+                    <Ticket className="h-4 w-4 shrink-0 text-[#9A3412]" />
+                    <span>
+                      Tarif &amp; jam buka mengacu pada data resmi pengelola destinasi.
+                    </span>
+                  </div>
+                </div>
+              </aside>
             </div>
           </div>
         )}
@@ -505,29 +522,26 @@ export default function DestinationDetailPage({
 
       <Footer />
 
-      <Dialog
-        open={Boolean(lightboxUrl)}
-        onOpenChange={(open) => !open && setLightboxUrl(null)}
-      >
-        <DialogContent className="max-w-3xl p-2">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Pratinjau Foto</DialogTitle>
-          </DialogHeader>
-          {lightboxUrl && (
-            <img
-              src={lightboxUrl}
-              alt={destination?.name ?? "Foto destinasi"}
-              className="max-h-[80vh] w-full rounded-lg object-contain"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
       <AddToItineraryModal
         destination={destination}
         open={itineraryModalOpen}
         onOpenChange={setItineraryModalOpen}
       />
+
+      <Dialog open={Boolean(lightboxUrl)} onOpenChange={() => setLightboxUrl(null)}>
+        <DialogContent className="max-w-4xl p-2 bg-[#181614] border-white/15">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Foto {destination?.name}</DialogTitle>
+          </DialogHeader>
+          {lightboxUrl && (
+            <img
+              src={lightboxUrl}
+              alt={destination?.name ?? "Foto destinasi"}
+              className="max-h-[82vh] w-full rounded-lg object-contain"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
