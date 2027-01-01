@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-red-hat-text), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-young-serif), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -15,11 +15,10 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
-  --color-primary-glow: var(--primary-glow);
   --color-ink: var(--ink);
-  --color-kunyit: #D9A441;
-  --color-nila: #27408B;
-  --color-gadung: #4D6B1F;
+  --color-gold: #D9A441;
+  --color-leaf: #2F5D3A;
+  --color-leaf-soft: #EEF4EF;
   --color-sogan: #9A3412;
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -39,69 +38,33 @@
 }
 
 :root {
-  --background: #FAF9F6;
-  --foreground: #1C1917;
+  --background: #FAF8F4;
+  --foreground: #181614;
   --card: #FFFFFF;
-  --card-foreground: #1C1917;
+  --card-foreground: #181614;
   --popover: #FFFFFF;
-  --popover-foreground: #1C1917;
+  --popover-foreground: #181614;
   --primary: #9A3412;
-  --primary-foreground: #FAF9F6;
-  --secondary: #F2EFE9;
-  --secondary-foreground: #1C1917;
-  --muted: #F2EFE9;
-  --muted-foreground: #6B655E;
-  --accent: #F2EFE9;
-  --accent-foreground: #1C1917;
+  --primary-foreground: #FAF8F4;
+  --primary-hover: #7C2D12;
+  --primary-soft: #FAF0E8;
+  --secondary: #F2EEE6;
+  --secondary-foreground: #181614;
+  --muted: #EFEAE0;
+  --muted-foreground: #46403A;
+  --accent: #F2EEE6;
+  --accent-foreground: #181614;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
-  --border: #E7E5E0;
-  --input: #E7E5E0;
-  --ring: var(--primary);
-  --radius: 0.5rem;
-  --sogan-wash: #fff4e8;
-  --leaf-wash: #eef4eb;
-  --indigo-wash: #eef1f8;
-  --sand-wash: #f4eee4;
-  --ink: #140E0A;
-
-  /* Palet default: Sogan (cokelat batik keraton) */
-  --primary: #9A3412;
-  --primary-hover: #7C2D12;
-  --primary-soft: #FFF7ED;
-  --primary-glow: #EA7A3B;
+  --border: #DED7CB;
+  --input: #CFC7B9;
+  --ring: #9A3412;
+  --radius: 0.625rem;
+  --ink: #181614;
 }
 
-/* ---------- Variasi palet (dipilih lewat Palette Switcher di navbar) ---------- */
-[data-palette="nila"] {
-  --primary: #27408B;
-  --primary-hover: #1D3070;
-  --primary-soft: #EEF2FB;
-  --primary-glow: #6F8FE6;
-}
-[data-palette="gadung"] {
-  --primary: #4D6B1F;
-  --primary-hover: #3B5317;
-  --primary-soft: #F3F8EA;
-  --primary-glow: #9CC25A;
-}
-[data-palette="kunyit"] {
-  --primary: #A15C07;
-  --primary-hover: #7F4805;
-  --primary-soft: #FDF6E7;
-  --primary-glow: #F0B44C;
-}
-[data-palette="keraton"] {
-  --primary: #8E1B3A;
-  --primary-hover: #70142D;
-  --primary-soft: #FCEFF2;
-  --primary-glow: #E0607E;
-}
-html { transition: background-color 400ms ease; }
-html.palette-switching *,
-html.palette-switching *::before,
-html.palette-switching *::after {
-  transition: background-color 450ms ease, color 450ms ease, border-color 450ms ease, fill 450ms ease, stroke 450ms ease !important;
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -113,104 +76,152 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Quiet regional color, used to give editorial sections and cards their own rhythm. */
-.surface-sogan { background: var(--sogan-wash); }
-.surface-leaf { background: var(--leaf-wash); }
-.surface-indigo { background: var(--indigo-wash); }
-.surface-sand { background: var(--sand-wash); }
-.editorial-panel {
-  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 1rem;
-}
-.soft-lift { transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
-.soft-lift:hover { border-color: #d8c9b9; box-shadow: 0 8px 24px rgba(62, 44, 28, .06); transform: translateY(-2px); }
-.page-enter { animation: page-enter 420ms cubic-bezier(.22,1,.36,1) both; }
-@keyframes page-enter { from { opacity: .45; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .soft-lift { transition: none; }
-  .soft-lift:hover { transform: none; }
-  .page-enter { animation: none; }
-}
-
 ::selection {
-  background-color: color-mix(in srgb, var(--primary) 18%, transparent);
-  color: #1C1917;
+  background-color: rgba(154, 52, 18, 0.16);
+  color: #181614;
 }
 
-/* ---------- Tekstur: motif Kawung + grain ---------- */
+/* Elevasi kartu taktil (timbul halus, bukan flat) */
+.card-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid #DFD8CC;
+  box-shadow:
+    0 10px 28px -14px rgba(24, 22, 20, 0.18),
+    0 2px 6px -2px rgba(24, 22, 20, 0.06);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.card-elevated:hover {
+  border-color: #C7BCA9;
+  box-shadow:
+    0 20px 44px -18px rgba(24, 22, 20, 0.24),
+    0 4px 10px -2px rgba(24, 22, 20, 0.08);
+  transform: translateY(-3px);
+}
+
+.panel-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid #DFD8CC;
+  box-shadow:
+    0 12px 32px -16px rgba(24, 22, 20, 0.15),
+    0 2px 6px -2px rgba(24, 22, 20, 0.05);
+}
+
+/* Ornamen motif Batik Kawung halus untuk aksen gerak memutar pada kartu */
 .batik-kawung {
   background-color: currentColor;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='black' stroke-width='1.35'%3E%3Cellipse cx='28' cy='14' rx='7.5' ry='12.5'/%3E%3Cellipse cx='28' cy='42' rx='7.5' ry='12.5'/%3E%3Cellipse cx='14' cy='28' rx='12.5' ry='7.5'/%3E%3Cellipse cx='42' cy='28' rx='12.5' ry='7.5'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='black'/%3E%3Ccircle cx='28' cy='14' r='1.3' fill='black'/%3E%3Ccircle cx='28' cy='42' r='1.3' fill='black'/%3E%3Ccircle cx='14' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='42' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='56' cy='0' r='2'/%3E%3Ccircle cx='0' cy='56' r='2'/%3E%3Ccircle cx='56' cy='56' r='2'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='black' stroke-width='1.35'%3E%3Cellipse cx='28' cy='14' rx='7.5' ry='12.5'/%3E%3Cellipse cx='28' cy='42' rx='7.5' ry='12.5'/%3E%3Cellipse cx='14' cy='28' rx='12.5' ry='7.5'/%3E%3Cellipse cx='42' cy='28' rx='12.5' ry='7.5'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='black'/%3E%3Ccircle cx='28' cy='14' r='1.3' fill='black'/%3E%3Ccircle cx='28' cy='42' r='1.3' fill='black'/%3E%3Ccircle cx='14' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='42' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='56' cy='0' r='2'/%3E%3Ccircle cx='0' cy='56' r='2'/%3E%3Ccircle cx='56' cy='56' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='black' stroke-width='1.45'%3E%3Cellipse cx='28' cy='14' rx='7.5' ry='12.5'/%3E%3Cellipse cx='28' cy='42' rx='7.5' ry='12.5'/%3E%3Cellipse cx='14' cy='28' rx='12.5' ry='7.5'/%3E%3Cellipse cx='42' cy='28' rx='12.5' ry='7.5'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='black'/%3E%3Ccircle cx='28' cy='14' r='1.3' fill='black'/%3E%3Ccircle cx='28' cy='42' r='1.3' fill='black'/%3E%3Ccircle cx='14' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='42' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='56' cy='0' r='2'/%3E%3Ccircle cx='0' cy='56' r='2'/%3E%3Ccircle cx='56' cy='56' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='black' stroke-width='1.45'%3E%3Cellipse cx='28' cy='14' rx='7.5' ry='12.5'/%3E%3Cellipse cx='28' cy='42' rx='7.5' ry='12.5'/%3E%3Cellipse cx='14' cy='28' rx='12.5' ry='7.5'/%3E%3Cellipse cx='42' cy='28' rx='12.5' ry='7.5'/%3E%3Ccircle cx='28' cy='28' r='2.5' fill='black'/%3E%3Ccircle cx='28' cy='14' r='1.3' fill='black'/%3E%3Ccircle cx='28' cy='42' r='1.3' fill='black'/%3E%3Ccircle cx='14' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='42' cy='28' r='1.3' fill='black'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='56' cy='0' r='2'/%3E%3Ccircle cx='0' cy='56' r='2'/%3E%3Ccircle cx='56' cy='56' r='2'/%3E%3C/g%3E%3C/svg%3E");
   -webkit-mask-size: 56px 56px;
   mask-size: 56px 56px;
 }
+
+/* Motif Batik Parang Rusak Yogyakarta — gelombang diagonal keraton untuk latar batu hangat */
 .batik-parang {
   background-color: currentColor;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-10 30 Q0 20 10 30 T30 30 T50 30' transform='rotate(-45 20 20)'/%3E%3Cpath d='M-10 10 Q0 0 10 10 T30 10 T50 10' transform='rotate(-45 20 20)'/%3E%3C/g%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cpath d='M-10 30 Q0 20 10 30 T30 30 T50 30' transform='rotate(-45 20 20)'/%3E%3Cpath d='M-10 10 Q0 0 10 10 T30 10 T50 10' transform='rotate(-45 20 20)'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-size: 40px 40px;
-  mask-size: 40px 40px;
-}
-/* Grain dinonaktifkan dari feTurbulence agar scroll tetap ringan 60fps */
-.grain::after {
-  content: none;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M-12 24 C4 8 20 8 28 24 C36 40 52 40 68 24 C76 16 84 12 92 16'/%3E%3Cpath d='M-12 60 C4 44 20 44 28 60 C36 76 52 76 68 60 C76 52 84 48 92 52'/%3E%3Cpath d='M-12 -12 C4 -28 20 -28 28 -12 C36 4 52 4 68 -12'/%3E%3Cpath d='M-4 32 C10 18 22 18 29 31' stroke-width='1.05'/%3E%3Cpath d='M32 32 C46 18 58 18 65 31' stroke-width='1.05'/%3E%3Cpath d='M-4 68 C10 54 22 54 29 67' stroke-width='1.05'/%3E%3Cpath d='M32 68 C46 54 58 54 65 67' stroke-width='1.05'/%3E%3Cpolygon points='18,36 22,40 18,44 14,40' fill='black' stroke='none'/%3E%3Cpolygon points='54,0 58,4 54,8 50,4' fill='black' stroke='none'/%3E%3Cpolygon points='54,72 58,76 54,80 50,76' fill='black' stroke='none'/%3E%3Ccircle cx='36' cy='18' r='1.5' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='54' r='1.5' fill='black' stroke='none'/%3E%3Ccircle cx='72' cy='54' r='1.5' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M-12 24 C4 8 20 8 28 24 C36 40 52 40 68 24 C76 16 84 12 92 16'/%3E%3Cpath d='M-12 60 C4 44 20 44 28 60 C36 76 52 76 68 60 C76 52 84 48 92 52'/%3E%3Cpath d='M-12 -12 C4 -28 20 -28 28 -12 C36 4 52 4 68 -12'/%3E%3Cpath d='M-4 32 C10 18 22 18 29 31' stroke-width='1.05'/%3E%3Cpath d='M32 32 C46 18 58 18 65 31' stroke-width='1.05'/%3E%3Cpath d='M-4 68 C10 54 22 54 29 67' stroke-width='1.05'/%3E%3Cpath d='M32 68 C46 54 58 54 65 67' stroke-width='1.05'/%3E%3Cpolygon points='18,36 22,40 18,44 14,40' fill='black' stroke='none'/%3E%3Cpolygon points='54,0 58,4 54,8 50,4' fill='black' stroke='none'/%3E%3Cpolygon points='54,72 58,76 54,80 50,76' fill='black' stroke='none'/%3E%3Ccircle cx='36' cy='18' r='1.5' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='54' r='1.5' fill='black' stroke='none'/%3E%3Ccircle cx='72' cy='54' r='1.5' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 72px 72px;
+  mask-size: 72px 72px;
 }
 
-/* Teks gradasi hangat (emas kunyit -> warna aksen palet aktif) */
-.text-gilded {
-  background: linear-gradient(100deg, #F3C77A 0%, var(--primary-glow) 55%, #F3C77A 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Motif Batik Truntum — bunga bintang melati halus khas keraton Jawa */
+.batik-truntum {
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cg transform='translate(32 32)'%3E%3Ccircle r='2.2' fill='black' stroke='none'/%3E%3Cellipse cy='-9' rx='2.4' ry='5.2'/%3E%3Cellipse cy='9' rx='2.4' ry='5.2'/%3E%3Cellipse cx='-9' rx='5.2' ry='2.4'/%3E%3Cellipse cx='9' rx='5.2' ry='2.4'/%3E%3Cellipse cx='-6.5' cy='-6.5' rx='2.1' ry='4.6' transform='rotate(-45 -6.5 -6.5)'/%3E%3Cellipse cx='6.5' cy='-6.5' rx='2.1' ry='4.6' transform='rotate(45 6.5 -6.5)'/%3E%3Cellipse cx='-6.5' cy='6.5' rx='2.1' ry='4.6' transform='rotate(45 -6.5 6.5)'/%3E%3Cellipse cx='6.5' cy='6.5' rx='2.1' ry='4.6' transform='rotate(-45 6.5 6.5)'/%3E%3C/g%3E%3Ccircle cx='0' cy='0' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='0' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='64' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='64' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='32' cy='0' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='32' cy='64' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='32' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='32' r='1.2' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='black' stroke-width='1.2'%3E%3Cg transform='translate(32 32)'%3E%3Ccircle r='2.2' fill='black' stroke='none'/%3E%3Cellipse cy='-9' rx='2.4' ry='5.2'/%3E%3Cellipse cy='9' rx='2.4' ry='5.2'/%3E%3Cellipse cx='-9' rx='5.2' ry='2.4'/%3E%3Cellipse cx='9' rx='5.2' ry='2.4'/%3E%3Cellipse cx='-6.5' cy='-6.5' rx='2.1' ry='4.6' transform='rotate(-45 -6.5 -6.5)'/%3E%3Cellipse cx='6.5' cy='-6.5' rx='2.1' ry='4.6' transform='rotate(45 6.5 -6.5)'/%3E%3Cellipse cx='-6.5' cy='6.5' rx='2.1' ry='4.6' transform='rotate(45 -6.5 6.5)'/%3E%3Cellipse cx='6.5' cy='6.5' rx='2.1' ry='4.6' transform='rotate(-45 6.5 6.5)'/%3E%3C/g%3E%3Ccircle cx='0' cy='0' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='0' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='64' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='64' r='2' fill='black' stroke='none'/%3E%3Ccircle cx='32' cy='0' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='32' cy='64' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='0' cy='32' r='1.2' fill='black' stroke='none'/%3E%3Ccircle cx='64' cy='32' r='1.2' fill='black' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-size: 64px 64px;
+  mask-size: 64px 64px;
 }
 
-/* Marquee */
-.marquee { display: flex; width: max-content; will-change: transform; animation: marquee var(--marquee-speed, 45s) linear infinite; }
-.marquee-pause:hover .marquee { animation-play-state: paused; }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-
-/* Glow orb ringan (tanpa filter blur berat) */
-.orb {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  opacity: 0.45;
-  -webkit-mask-image: radial-gradient(circle, black 0%, transparent 70%);
-  mask-image: radial-gradient(circle, black 0%, transparent 70%);
+/* Lis pinggiran Batik Ceplok/Tumpal Jogja halus sebagai pemisah antar-bagian */
+.batik-tumpal-strip {
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10' viewBox='0 0 36 10'%3E%3Cpath d='M0 5 L6 1 L12 5 L6 9 Z M18 5 L24 1 L30 5 L24 9 Z' fill='none' stroke='black' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='5' r='1.2' fill='black'/%3E%3Ccircle cx='24' cy='5' r='1.2' fill='black'/%3E%3Ccircle cx='15' cy='5' r='1' fill='black'/%3E%3Ccircle cx='33' cy='5' r='1' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='10' viewBox='0 0 36 10'%3E%3Cpath d='M0 5 L6 1 L12 5 L6 9 Z M18 5 L24 1 L30 5 L24 9 Z' fill='none' stroke='black' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='5' r='1.2' fill='black'/%3E%3Ccircle cx='24' cy='5' r='1.2' fill='black'/%3E%3Ccircle cx='15' cy='5' r='1' fill='black'/%3E%3Ccircle cx='33' cy='5' r='1' fill='black'/%3E%3C/svg%3E");
+  -webkit-mask-size: 36px 10px;
+  mask-size: 36px 10px;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
 }
 
-/* Tombol berkilau */
-.shine { position: relative; overflow: hidden; isolation: isolate; }
-.shine::before {
-  content: "";
-  position: absolute; inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
-  transform: translateX(-120%);
-  transition: transform 700ms cubic-bezier(.22,1,.36,1);
-  z-index: -1;
+.surface-stone {
+  background-color: #F2EEE6;
 }
-.shine:hover::before { transform: translateX(120%); }
 
-.spin-slow { animation: spin 22s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.pulse-dot { position: relative; }
-.pulse-dot::after {
-  content: ""; position: absolute; inset: -4px; border-radius: 9999px;
-  background: currentColor; opacity: .35; animation: pulse-ring 1.8s ease-out infinite;
+.editorial-panel {
+  border: 1px solid #DFD8CC;
+  border-radius: 1rem;
+  background-color: #FFFFFF;
+  box-shadow:
+    0 10px 28px -14px rgba(24, 22, 20, 0.14),
+    0 2px 6px -2px rgba(24, 22, 20, 0.05);
 }
-@keyframes pulse-ring { from { transform: scale(.6); opacity: .5; } to { transform: scale(1.8); opacity: 0; } }
 
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
+.page-enter {
+  animation: page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0.65;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialog-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-content-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.dialog-overlay-smooth[data-state="open"] {
+  animation: dialog-overlay-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dialog-content-smooth[data-state="open"] {
+  animation: dialog-content-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee, .text-gilded, .spin-slow, .pulse-dot::after { animation: none; }
-  .shine::before { display: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter,
+  .card-elevated {
+    animation: none;
+    transition: none;
+  }
+  .card-elevated:hover {
+    transform: none;
+  }
 }
 
-/* Scrollbar halus selaras palet Warm Alabaster */
+/* Scrollbar halus selaras palet Kapur Gading */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -221,28 +232,28 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D6D3CD;
+  background: #CFC7B9;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9C948B;
+  background: #968D80;
 }
 
-/* Leaflet editorial integration */
+/* Integrasi peta Leaflet */
 .leaflet-container {
   font-family: var(--font-sans);
-  background-color: #F2EFE9;
+  background-color: #F2EEE6;
 }
 
 .leaflet-tile-pane {
-  filter: saturate(0.75) brightness(1.03) contrast(0.96);
+  filter: saturate(0.78) brightness(1.02) contrast(0.97);
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 0.75rem;
-  border: 1px solid #E7E5E0;
-  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.08);
+  border: 1px solid #DFD8CC;
+  box-shadow: 0 10px 28px rgba(24, 22, 20, 0.14);
   padding: 0;
   overflow: hidden;
 }
@@ -252,5 +263,5 @@ body {
 }
 
 .leaflet-popup-tip {
-  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.08);
+  box-shadow: 0 2px 6px rgba(24, 22, 20, 0.08);
 }

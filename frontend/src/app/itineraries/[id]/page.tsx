@@ -303,41 +303,41 @@ export default function ItineraryWorkspacePage({
                 </div>
 
                 {/* Summary Strip */}
-                <Card>
-                  <CardContent className="grid grid-cols-3 gap-3 p-4">
+                <div className="panel-elevated rounded-2xl p-5">
+                  <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#3F3A34]">
                         Total Destinasi
                       </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums text-foreground">
-                        <MapPin className="h-4 w-4 text-primary" strokeWidth={1.6} />
+                      <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums text-[#181614]">
+                        <MapPin className="h-4 w-4 text-[#9A3412]" strokeWidth={2} />
                         {itinerary.stops.length}
                       </p>
                     </div>
-                    <div className="border-l border-border pl-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="border-l border-[#DFD8CC] pl-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#3F3A34]">
                         Estimasi Durasi
                       </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums text-foreground">
-                        <Clock className="h-4 w-4 text-primary" strokeWidth={1.6} />
+                      <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums text-[#181614]">
+                        <Clock className="h-4 w-4 text-[#9A3412]" strokeWidth={2} />
                         {itinerary.totalDurationMinutes !== null
                           ? formatDuration(itinerary.totalDurationMinutes)
                           : "Belum lengkap"}
                       </p>
                     </div>
-                    <div className="border-l border-border pl-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="border-l border-[#DFD8CC] pl-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#3F3A34]">
                         Estimasi Tiket
                       </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-lg font-semibold tabular-nums text-foreground">
-                        <Ticket className="h-4 w-4 text-primary" strokeWidth={1.6} />
+                      <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tabular-nums text-[#9A3412]">
+                        <Ticket className="h-4 w-4 text-[#9A3412]" strokeWidth={2} />
                         {itinerary.totalEstimatedCostIdr !== null
                           ? formatIdr(itinerary.totalEstimatedCostIdr)
                           : "Belum lengkap"}
                       </p>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </div>
 
               {/* Timeline Stops */}
@@ -352,23 +352,23 @@ export default function ItineraryWorkspacePage({
                   itinerary.stops.map((stop, idx) => (
                     <div
                       key={stop.destinationId}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-[#E7E5E0] bg-white p-4"
+                      className="card-elevated flex items-center justify-between gap-4 rounded-2xl p-4"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-[#FAF9F6] tabular-nums">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#9A3412] text-xs font-bold text-[#FAF8F4] tabular-nums">
                           {stop.sequenceNumber}
                         </span>
                         <div className="min-w-0">
                           <Link
                             href={`/destinations/${stop.slug}`}
-                            className="text-sm font-semibold text-[#1C1917] hover:text-primary truncate block"
+                            className="text-sm font-bold text-[#181614] hover:text-[#9A3412] truncate block"
                           >
                             {stop.name}
                           </Link>
-                          <p className="text-xs text-[#6B655E] truncate">
+                          <p className="text-xs font-medium text-[#3F3A34] truncate">
                             {formatShortAddress(stop.address)} &bull;{" "}
                             {formatDuration(stop.visitDurationMinutes)} &bull;{" "}
-                            <span className="tabular-nums font-medium text-[#1C1917]">
+                            <span className="tabular-nums font-bold text-[#181614]">
                               {formatIdr(stop.ticketPriceIdr)}
                             </span>
                           </p>
@@ -416,8 +416,8 @@ export default function ItineraryWorkspacePage({
               </div>
 
               {/* Inline Add Stop */}
-              <div className="rounded-xl border border-[#E7E5E0] bg-white p-4 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B655E]">
+              <div className="panel-elevated rounded-2xl p-5 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#181614]">
                   Tambah Perhentian ke Rute
                 </p>
                 <div className="relative">
@@ -469,12 +469,14 @@ export default function ItineraryWorkspacePage({
 
             {/* Right Pane (45% ~ 5 cols) */}
             <div className="lg:col-span-5">
-              <div className="lg:sticky lg:top-24">
-                <MapView
-                  markers={mapMarkers}
-                  showPolyline={true}
-                  heightClassName="h-[440px] lg:h-[calc(100vh-8rem)]"
-                />
+              <div className="panel-elevated overflow-hidden rounded-2xl p-2 lg:sticky lg:top-24">
+                <div className="overflow-hidden rounded-xl border border-[#E6E0D6]">
+                  <MapView
+                    markers={mapMarkers}
+                    showPolyline={true}
+                    heightClassName="h-[440px] lg:h-[calc(100vh-10rem)]"
+                  />
+                </div>
               </div>
             </div>
           </div>

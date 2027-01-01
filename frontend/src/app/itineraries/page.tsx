@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,10 +11,16 @@ import {
   ArrowRight,
   Trash2,
   X,
+  Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import {
+  BatikBandTexture,
+  BatikSectionDivider,
+  WayangFigure,
+} from "@/components/ui/wayang-accent";
 import { EmptyState, ErrorState } from "@/components/state-blocks";
 import {
   AddToItineraryModal,
@@ -22,7 +28,6 @@ import {
 } from "@/components/destination-card";
 import { useItineraryTracker } from "@/components/itinerary-tracker";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,7 +46,12 @@ import {
   writeGuestItinerary,
   type GuestItineraryDraft,
 } from "@/lib/guest-itinerary";
-import { formatDateId, formatIdr } from "@/lib/utils";
+import {
+  formatDateId,
+  formatDuration,
+  formatIdr,
+  resolveDestinationPhotos,
+} from "@/lib/utils";
 
 export default function ItinerariesPage() {
   const router = useRouter();
@@ -70,13 +80,7 @@ export default function ItinerariesPage() {
   useEffect(() => {
     try {
       setGuestDraft(readGuestItinerary());
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
-      );
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -89,13 +93,7 @@ export default function ItinerariesPage() {
           syncSavedIds([]);
           toast.info("Draf rencana perjalanan sementara telah kedaluwarsa.");
         }
-      } catch (err) {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : "Status draf rencana perjalanan tidak dapat diperbarui."
-        );
-      }
+      } catch {}
     }, Math.max(0, guestDraft.expiresAt - Date.now()));
     return () => window.clearTimeout(timeout);
   }, [guestDraft, syncSavedIds]);
@@ -106,7 +104,7 @@ export default function ItinerariesPage() {
     setDestinationsLoading(true);
     setDestinationsError(null);
     void api.destinations
-      .list({ limit: 24 })
+      .list({ limit: 50 })
       .then((res) => {
         if (active) setDestinations(res.items);
       })
@@ -155,15 +153,10 @@ export default function ItinerariesPage() {
     }
     if (importingGuestDraft.current) return;
 
-    let draft: GuestItineraryDraft | null;
+    let draft: GuestItineraryDraft | null = null;
     try {
       draft = readGuestItinerary();
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Draf rencana perjalanan tidak dapat dibaca dari penyimpanan browser."
-      );
+    } catch {
       void loadItineraries();
       return;
     }
@@ -201,6 +194,33 @@ export default function ItinerariesPage() {
     });
   }, [authLoading, loadItineraries, router, user]);
 
+  const orderedDestinations = useMemo(() => {
+    return [...destinations].sort((a, b) => {
+      const aHasPhoto = resolveDestinationPhotos(a.photoUrls, a.slug).length > 0 ? 1 : 0;
+      const bHasPhoto = resolveDestinationPhotos(b.photoUrls, b.slug).length > 0 ? 1 : 0;
+      if (bHasPhoto !== aHasPhoto) return bHasPhoto - aHasPhoto;
+      return a.name.localeCompare(b.name, "id");
+    });
+  }, [destinations]);
+
+  // Hitung estimasi biaya & durasi otomatis untuk draf tamu
+  const guestMetrics = useMemo(() => {
+    if (!guestDraft || guestDraft.destinations.length === 0) {
+      return { totalCost: 0, totalMinutes: 0 };
+    }
+    const byId = new Map(destinations.map((d) => [d.id, d]));
+    let totalCost = 0;
+    let totalMinutes = 0;
+    for (const item of guestDraft.destinations) {
+      const full = byId.get(item.id);
+      if (full) {
+        totalCost += full.ticketPriceIdr ?? 0;
+        totalMinutes += full.visitDurationMinutes ?? 0;
+      }
+    }
+    return { totalCost, totalMinutes };
+  }, [guestDraft, destinations]);
+
   const addGuestDestination = (destination: Destination) => {
     try {
       const current = readGuestItinerary();
@@ -226,7 +246,7 @@ export default function ItinerariesPage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : "Destinasi tidak dapat ditambahkan ke draf rencana perjalanan."
+          : "Destinasi tidak dapat ditambahkan ke draf."
       );
       return false;
     }
@@ -245,13 +265,7 @@ export default function ItinerariesPage() {
           destinations: remaining,
         })
       );
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Destinasi tidak dapat dihapus dari draf rencana perjalanan."
-      );
-    }
+    } catch {}
   };
 
   const handleSaveGuestDraft = () => {
@@ -260,15 +274,11 @@ export default function ItinerariesPage() {
       setGuestDraft(
         writeGuestItinerary({ ...guestDraft, saveRequested: true })
       );
-      toast.info("Masuk atau daftar sebagai wisatawan untuk menyimpan rencana perjalanan.");
-      router.push("/login");
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Permintaan simpan rencana perjalanan tidak dapat disimpan."
+      toast.info(
+        "Masuk atau daftar sebagai wisatawan untuk menyimpan rencana perjalanan."
       );
-    }
+      router.push("/login");
+    } catch {}
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -289,10 +299,7 @@ export default function ItinerariesPage() {
         syncSavedIds([]);
         setCreateOpen(false);
         setTitle("");
-        setStartDate("");
-        setEndDate("");
-        setDailyBudgetIdr("");
-        toast.success("Draf rencana perjalanan sementara dibuat. Berlaku selama 1 jam.");
+        toast.success("Draf rencana sementara dibuat. Berlaku selama 1 jam.");
         return;
       }
 
@@ -321,144 +328,231 @@ export default function ItinerariesPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F4]">
       <Navbar />
 
-      <main className="page-enter mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-        <div className="editorial-panel surface-leaf flex flex-wrap items-end justify-between gap-4 px-6 py-6 sm:px-7">
-          <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-medium tracking-tight text-[#1C1917] sm:text-4xl">
-              {user ? "Rencana Perjalanan Saya" : "Susun Rencana Perjalanan"}
-            </h1>
-            <p className="text-sm text-[#6B655E]">
-              {user
-                ? "Susun urutan destinasi dan pantau estimasi durasi serta anggaran tiket Anda."
-                : "Buat rencana perjalanan sementara tanpa login. Draf tersimpan di browser selama 1 jam."}
-            </p>
+      {/* Header + Panduan 3 Langkah Mudah untuk Pemula */}
+      <section className="relative overflow-hidden border-b border-[#DFD8CC] bg-[#F2EEE6]">
+        <BatikBandTexture pattern="parang" tone="stone" />
+        <WayangFigure
+          figure="gunungan"
+          tone="paper"
+          className="-right-2 top-1 h-[150px] w-[120px] opacity-80 lg:right-2 lg:top-2 lg:h-[270px] lg:w-[210px] lg:opacity-100"
+        />
+        <BatikSectionDivider className="absolute inset-x-0 bottom-0" />
+        <div className="relative z-10 mx-auto max-w-7xl px-5 py-7 sm:px-8 sm:py-10 lg:px-12">
+          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <h1 className="font-serif text-3xl font-normal tracking-[-0.015em] text-[#181614] sm:text-[2.5rem]">
+                {user ? "Rencana Perjalanan Saya" : "Susun Rencana Perjalanan"}
+              </h1>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#3F3A34]">
+                {user
+                  ? "Atur urutan destinasi, lihat rute di peta, dan pantau estimasi durasi serta tiket Anda."
+                  : "Langsung pilih destinasi di bawah tanpa perlu login dulu. Draf tersimpan di browser selama 1 jam."}
+              </p>
+            </div>
+            {user?.role === "tourist" ? (
+              <Button
+                onClick={() => setCreateOpen(true)}
+                className="h-11 rounded-xl bg-[#9A3412] px-5 font-bold text-[#FAF8F4] shadow-[0_8px_20px_-6px_rgba(154,52,18,0.45)] hover:bg-[#7C2D12]"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} />
+                Buat Rencana Baru
+              </Button>
+            ) : !user && !guestDraft ? (
+              <Button
+                onClick={() => setCreateOpen(true)}
+                className="h-11 rounded-xl bg-[#9A3412] px-5 font-bold text-[#FAF8F4] shadow-[0_8px_20px_-6px_rgba(154,52,18,0.45)] hover:bg-[#7C2D12]"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2.2} />
+                Beri Nama Draf
+              </Button>
+            ) : null}
           </div>
-          {user?.role === "tourist" ? (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Buat Rencana Baru
-            </Button>
-          ) : !user && !guestDraft ? (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Buat Draf Tanpa Login
-            </Button>
-          ) : null}
-        </div>
 
+          {/* 3 Kartu Panduan Alur untuk Pemula */}
+          <div className="mt-5 grid gap-3 sm:mt-7 sm:gap-4 md:grid-cols-3">
+            {[
+              {
+                num: "1",
+                title: "Pilih destinasi favorit",
+                text: "Klik tombol Tambah ke Draf pada kartu destinasi mana pun yang ingin dikunjungi.",
+              },
+              {
+                num: "2",
+                title: "Pantau tiket & durasi",
+                text: "Total tarif tiket masuk dan lama kunjungan otomatis terhitung di kotak draf.",
+              },
+              {
+                num: "3",
+                title: "Simpan ke akun (opsional)",
+                text: "Masuk sebagai wisatawan kapan saja untuk menyimpan permanen dan melihat peta rute.",
+              },
+            ].map((step) => (
+              <div
+                key={step.num}
+                className="panel-elevated flex items-start gap-3.5 rounded-2xl p-4"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#9A3412] text-sm font-bold text-[#FAF8F4]">
+                  {step.num}
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[#181614]">{step.title}</h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#3F3A34]">
+                    {step.text}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-5 py-10 sm:px-8 lg:px-12"
+      >
         {authLoading || loading ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-36 rounded-xl" />
+              <Skeleton key={i} className="h-40 rounded-2xl" />
             ))}
           </div>
         ) : !user ? (
-          <div className="space-y-10">
-            <section className="rounded-2xl border border-[#E7E5E0] bg-white p-5 shadow-sm sm:p-6">
+          <div className="space-y-12">
+            {/* Panel Draf Tamu Timbul */}
+            <section className="panel-elevated rounded-2xl p-6 sm:p-7">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                  <div className="flex items-center gap-2 text-primary">
-                    <Clock3 className="h-4 w-4" strokeWidth={1.8} />
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]">
-                      {guestDraft ? "Draf sementara" : "Perencana perjalanan"}
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#9A3412]">
+                    <Clock3 className="h-4 w-4" strokeWidth={2} />
+                    <span>
+                      {guestDraft
+                        ? "Draf sementara aktif (berlaku 1 jam di browser)"
+                        : "Belum ada destinasi dipilih"}
                     </span>
                   </div>
-                  <h2 className="mt-1 font-serif text-2xl font-medium text-[#1C1917]">
-                    {guestDraft?.title ?? "Mulai susun tanpa login"}
+                  <h2 className="mt-1 font-serif text-2xl font-normal text-[#181614]">
+                    {guestDraft?.title ?? "Mulai susun draf perjalananmu"}
                   </h2>
-                  <p className="mt-1 text-sm text-[#6B655E]">
-                    {guestDraft
-                      ? `${guestDraft.destinations.length} destinasi · Draf tersimpan di browser selama 1 jam.`
-                      : "Pilih destinasi di bawah untuk membuat draf rencana perjalanan. Draf akan tersimpan di browser selama 1 jam."}
-                  </p>
                 </div>
+
                 {guestDraft && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2.5">
                     <Button
                       variant="outline"
+                      className="rounded-xl border-[#CFC7B9] font-bold text-[#181614]"
                       onClick={() => {
-                        try {
-                          clearGuestItinerary();
-                          setGuestDraft(null);
-                          syncSavedIds([]);
-                        } catch (err) {
-                          toast.error(
-                            err instanceof Error
-                              ? err.message
-                              : "Draf rencana perjalanan tidak dapat dihapus."
-                          );
-                        }
+                        clearGuestItinerary();
+                        setGuestDraft(null);
+                        syncSavedIds([]);
                       }}
                     >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.7} />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                       Hapus Draf
                     </Button>
                     <Button
                       disabled={guestDraft.destinations.length === 0}
                       onClick={handleSaveGuestDraft}
+                      className="rounded-xl bg-[#9A3412] font-bold text-[#FAF8F4] hover:bg-[#7C2D12]"
                     >
-                      Masuk untuk Simpan
+                      Masuk untuk Simpan Permanen
                     </Button>
                   </div>
                 )}
               </div>
 
               {guestDraft && guestDraft.destinations.length > 0 && (
-                <ul className="mt-5 grid gap-2 border-t border-[#E7E5E0] pt-4 sm:grid-cols-2">
-                  {guestDraft.destinations.map((destination) => (
-                    <li
-                      key={destination.id}
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-3 py-2"
-                    >
-                      <Link
-                        href={`/destinations/${destination.slug}`}
-                        className="truncate text-sm font-medium text-[#1C1917] hover:text-primary"
+                <>
+                  {/* Strip Estimasi Otomatis */}
+                  <div className="mt-5 grid gap-3 rounded-xl border border-[#E6E0D6] bg-[#FAF8F4] p-4 sm:grid-cols-3">
+                    <div className="flex items-center gap-2.5 text-sm">
+                      <MapPin className="h-4 w-4 text-[#9A3412]" />
+                      <span className="font-medium text-[#3F3A34]">Total tujuan:</span>
+                      <strong className="font-bold text-[#181614] tabular-nums">
+                        {guestDraft.destinations.length} tempat
+                      </strong>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-sm">
+                      <Clock3 className="h-4 w-4 text-[#9A3412]" />
+                      <span className="font-medium text-[#3F3A34]">Estimasi waktu:</span>
+                      <strong className="font-bold text-[#181614] tabular-nums">
+                        {guestMetrics.totalMinutes > 0
+                          ? formatDuration(guestMetrics.totalMinutes)
+                          : "—"}
+                      </strong>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-sm">
+                      <Ticket className="h-4 w-4 text-[#9A3412]" />
+                      <span className="font-medium text-[#3F3A34]">Estimasi tiket:</span>
+                      <strong className="font-bold text-[#9A3412] tabular-nums">
+                        {formatIdr(guestMetrics.totalCost)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <ul className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {guestDraft.destinations.map((destination, idx) => (
+                      <li
+                        key={destination.id}
+                        className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#E6E0D6] bg-white px-3.5 py-2.5 shadow-xs"
                       >
-                        {destination.name}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => removeGuestDestination(destination.id)}
-                        aria-label={`Hapus ${destination.name} dari draf`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-white hover:text-primary cursor-pointer"
-                      >
-                        <X className="h-4 w-4" strokeWidth={1.8} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#181614] text-xs font-bold text-[#FAF8F4] tabular-nums">
+                            {idx + 1}
+                          </span>
+                          <Link
+                            href={`/destinations/${destination.slug}`}
+                            className="truncate text-sm font-bold text-[#181614] hover:text-[#9A3412]"
+                          >
+                            {destination.name}
+                          </Link>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeGuestDestination(destination.id)}
+                          aria-label={`Hapus ${destination.name} dari draf`}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#3F3A34] hover:bg-[#FEF2F2] hover:text-[#B91C1C] cursor-pointer"
+                        >
+                          <X className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </section>
 
+            {/* Katalog Pilih Destinasi */}
             <section id="guest-destination-catalog" className="scroll-mt-24 space-y-5">
-              <div>
-                <h2 className="font-serif text-2xl font-medium text-[#1C1917]">
-                  Tambahkan Destinasi
+              <div className="border-b border-[#DFD8CC] pb-4">
+                <h2 className="font-serif text-2xl font-normal text-[#181614] sm:text-3xl">
+                  Pilih destinasi untuk ditambahkan
                 </h2>
-                <p className="mt-1 text-sm text-[#6B655E]">
-                  Pilih destinasi untuk dimasukkan ke rencana perjalanan sementara Anda.
+                <p className="mt-1 text-sm text-[#3F3A34]">
+                  Klik tombol <strong className="text-[#181614]">+ Tambah ke Draf</strong> pada destinasi yang ingin Anda kunjungi.
                 </p>
               </div>
+
               {destinationsError && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-[#B91C1C]/20 bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]"
+                  className="rounded-xl border border-[#B91C1C]/25 bg-[#FEF2F2] p-4 text-sm font-medium text-[#B91C1C]"
                 >
                   {destinationsError}
                 </p>
               )}
+
               {destinationsLoading ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="h-72 rounded-xl" />
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <Skeleton key={i} className="h-80 rounded-2xl" />
                   ))}
                 </div>
-              ) : destinations.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {destinations.map((destination) => (
+              ) : (
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {orderedDestinations.map((destination) => (
                     <DestinationCard
                       key={destination.id}
                       destination={destination}
@@ -467,11 +561,7 @@ export default function ItinerariesPage() {
                     />
                   ))}
                 </div>
-              ) : !destinationsError ? (
-                <p className="rounded-xl border border-dashed border-[#E7E5E0] bg-white p-6 text-center text-sm text-[#6B655E]">
-                  Belum ada destinasi yang dapat ditambahkan.
-                </p>
-              ) : null}
+              )}
             </section>
           </div>
         ) : user.role !== "tourist" ? (
@@ -492,45 +582,45 @@ export default function ItinerariesPage() {
             onAction={() => setCreateOpen(true)}
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
-              <Link key={item.id} href={`/itineraries/${item.id}`} className="group block">
-                <Card className="h-full transition-colors duration-200 hover:border-primary/40">
-                  <CardContent className="flex h-full flex-col justify-between p-5">
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <h2 className="text-base font-semibold text-foreground group-hover:text-primary transition-colors">
-                          {item.title}
-                        </h2>
-                        <ArrowRight
-                          className="h-4 w-4 text-[#9C948B] shrink-0 mt-0.5"
-                          strokeWidth={1.6}
-                        />
-                      </div>
-                      {(item.startDate || item.endDate) && (
-                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
-                          <span>
-                            {formatDateId(item.startDate)} &ndash;{" "}
-                            {formatDateId(item.endDate)}
-                          </span>
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-secondary pt-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1.5 font-medium text-foreground tabular-nums">
-                        <MapPin className="h-3.5 w-3.5 text-primary" strokeWidth={1.6} />
-                        {item.stopCount} destinasi
+              <Link
+                key={item.id}
+                href={`/itineraries/${item.id}`}
+                className="card-elevated group flex flex-col justify-between rounded-2xl p-6"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-serif text-xl font-normal text-[#181614] group-hover:text-[#9A3412] transition-colors">
+                      {item.title}
+                    </h2>
+                    <ArrowRight
+                      className="h-4 w-4 text-[#9A3412] shrink-0 mt-1 transition-transform group-hover:translate-x-1"
+                      strokeWidth={2}
+                    />
+                  </div>
+                  {(item.startDate || item.endDate) && (
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-[#3F3A34]">
+                      <Calendar className="h-3.5 w-3.5 text-[#9A3412]" />
+                      <span>
+                        {formatDateId(item.startDate)} &ndash;{" "}
+                        {formatDateId(item.endDate)}
                       </span>
-                      {item.dailyBudgetIdr !== null && (
-                        <span className="tabular-nums">
-                          Anggaran: {formatIdr(item.dailyBudgetIdr)}
-                        </span>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-6 flex items-center justify-between border-t border-[#EAE4D9] pt-4 text-xs">
+                  <span className="flex items-center gap-1.5 font-bold text-[#181614] tabular-nums">
+                    <MapPin className="h-3.5 w-3.5 text-[#9A3412]" />
+                    {item.stopCount} destinasi
+                  </span>
+                  {item.dailyBudgetIdr !== null && (
+                    <span className="font-bold tabular-nums text-[#3F3A34]">
+                      Anggaran: {formatIdr(item.dailyBudgetIdr)}
+                    </span>
+                  )}
+                </div>
               </Link>
             ))}
           </div>
@@ -549,20 +639,22 @@ export default function ItinerariesPage() {
       />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="bg-white border-[#DFD8CC]">
           <DialogHeader>
-            <DialogTitle>
-              {user ? "Buat Rencana Perjalanan Baru" : "Buat Draf Rencana"}
+            <DialogTitle className="font-serif text-xl font-normal text-[#181614]">
+              {user ? "Buat Rencana Perjalanan Baru" : "Beri Nama Draf Rencana"}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[#3F3A34]">
               {user
                 ? "Berikan nama rencana dan rentang tanggal kunjungan Anda."
-                : "Beri nama draf rencana perjalanan. Destinasi dapat ditambahkan setelah draf dibuat."}
+                : "Beri nama draf rencana perjalanan Anda. Destinasi dapat langsung dipilih setelahnya."}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <Label htmlFor="itin-title">Judul Rencana</Label>
+              <Label htmlFor="itin-title" className="font-bold text-[#181614]">
+                Judul Rencana
+              </Label>
               <Input
                 id="itin-title"
                 required
@@ -570,6 +662,7 @@ export default function ItinerariesPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Jelajah Pusaka 2 Hari"
+                className="border-[#CFC7B9]"
               />
             </div>
 
@@ -577,27 +670,35 @@ export default function ItinerariesPage() {
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="itin-start">Tanggal Mulai (Opsional)</Label>
+                    <Label htmlFor="itin-start" className="font-bold text-[#181614]">
+                      Tanggal Mulai (Opsional)
+                    </Label>
                     <Input
                       id="itin-start"
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
+                      className="border-[#CFC7B9]"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="itin-end">Tanggal Selesai (Opsional)</Label>
+                    <Label htmlFor="itin-end" className="font-bold text-[#181614]">
+                      Tanggal Selesai (Opsional)
+                    </Label>
                     <Input
                       id="itin-end"
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
+                      className="border-[#CFC7B9]"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="itin-budget">Anggaran Harian (Rp, Opsional)</Label>
+                  <Label htmlFor="itin-budget" className="font-bold text-[#181614]">
+                    Anggaran Harian (Rp, Opsional)
+                  </Label>
                   <Input
                     id="itin-budget"
                     type="number"
@@ -605,6 +706,7 @@ export default function ItinerariesPage() {
                     value={dailyBudgetIdr}
                     onChange={(e) => setDailyBudgetIdr(e.target.value)}
                     placeholder="Contoh: 150000"
+                    className="border-[#CFC7B9]"
                   />
                 </div>
               </>
@@ -615,10 +717,15 @@ export default function ItinerariesPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setCreateOpen(false)}
+                className="rounded-xl border-[#CFC7B9] text-[#181614]"
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={creating}>
+              <Button
+                type="submit"
+                disabled={creating}
+                className="rounded-xl bg-[#9A3412] font-bold hover:bg-[#7C2D12]"
+              >
                 {creating
                   ? "Menyimpan..."
                   : user

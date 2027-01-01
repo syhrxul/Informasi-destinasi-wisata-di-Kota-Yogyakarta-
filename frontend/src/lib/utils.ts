@@ -65,6 +65,7 @@ export function formatDateId(dateInput: string | null | undefined): string {
 }
 
 const LOCAL_PHOTO_BY_SLUG: Record<string, string> = {
+  // 21 Destinasi Basis Data Live SapaJogja (100% terisi foto)
   "taman-sari-yogyakarta": "/images/taman-sari-yogyakarta.jpg",
   "kampung-pusaka-kotagede": "/images/kampung-pusaka-kotagede.jpg",
   "kampung-wisata-prawirotaman": "/images/kampung-wisata-prawirotaman.jpg",
@@ -79,6 +80,37 @@ const LOCAL_PHOTO_BY_SLUG: Record<string, string> = {
   "taman-pintar-yogyakarta": "/images/taman-pintar-yogyakarta.jpg",
   malioboro: "/images/jalan-malioboro.jpg",
   "kawasan-malioboro": "/images/jalan-malioboro.jpg",
+  "alun-alun-kidul": "/images/alun-alun-kidul.jpg",
+  "alun-alun-keraton-utara": "/images/alun-alun-utara.jpg",
+  "gedung-agung": "/images/gedung-agung.jpg",
+  "gembira-loka-zoo": "/images/gembira-loka-zoo.jpg",
+  "kampung-kode": "/images/kampung-code.jpg",
+  "kampung-kauman": "/images/kampung-wisata-kauman.jpg",
+  "kampung-wisata-rejowinangun": "/images/kampung-wisata-rejowinangun.jpg",
+  "monumen-serangan-umum-1-maret": "/images/monumen-serangan-umum-1-maret.jpg",
+  "museum-perjuangan-yogyakarta": "/images/museum-perjuangan-yogyakarta.jpg",
+
+  // 10 Destinasi Kurasi Tambahan Kota Yogyakarta
+  "tugu-yogyakarta": "/images/tugu-yogyakarta.jpg",
+  "titik-nol-kilometer": "/images/titik-nol-kilometer.jpg",
+  "situs-warungboto": "/images/situs-warungboto.jpg",
+  "pura-pakualaman": "/images/pura-pakualaman.jpg",
+  "panggung-krapyak": "/images/panggung-krapyak.jpg",
+  "museum-sandi-yogyakarta": "/images/museum-sandi-yogyakarta.jpg",
+  "museum-sasmitaloka-sudirman": "/images/museum-sasmitaloka-sudirman.jpg",
+  "masjid-syuhada-kotabaru": "/images/masjid-syuhada-kotabaru.jpg",
+  "taman-budaya-yogyakarta": "/images/taman-budaya-yogyakarta.jpg",
+  "museum-biologi-ugm": "/images/museum-biologi-ugm.jpg",
+
+  // 8 Destinasi Wisata Kuliner Legendaris Kota Yogyakarta
+  "sentra-gudeg-wijilan": "/images/kuliner-gudeg-wijilan.jpg",
+  "angkringan-kopi-joss-lik-man": "/images/kuliner-kopi-joss.jpg",
+  "sentra-kuliner-pasar-ngasem": "/images/kuliner-pasar-ngasem.jpg",
+  "sentra-bakpia-pathok-25": "/images/kuliner-bakpia-pathok.jpg",
+  "gudeg-pawon-yogyakarta": "/images/kuliner-gudeg-pawon.jpg",
+  "bakmi-jawa-mbah-gito": "/images/kuliner-bakmi-mbah-gito.jpg",
+  "house-of-raminten-kotabaru": "/images/kuliner-house-of-raminten.jpg",
+  "oseng-mercon-bu-narti": "/images/kuliner-oseng-mercon.jpg",
 };
 
 export function normalizePhotoUrl(url: string): string {

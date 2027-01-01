@@ -4,6 +4,14 @@ import {
   demoListDestinations,
   demoRecommend,
 } from "@/lib/demo-data";
+import {
+  getExtraDestinationBySlug,
+  getExtraStopsForItinerary,
+  isCuratedDestinationId,
+  mergeWithExtraDestinations,
+  saveExtraStopsForItinerary,
+  scoreExtraRecommendations,
+} from "@/lib/extra-destinations";
 
 export type UserRole =
   | "tourist"
@@ -354,26 +362,45 @@ export const api = {
   destinations: {
     list: async (filters: DestinationFilters = {}) => {
       const params = new URLSearchParams();
-      if (filters.q) params.set("q", filters.q);
-      if (filters.category) params.set("category", filters.category);
-      if (filters.kind) params.set("kind", filters.kind);
-      if (filters.location) params.set("location", filters.location);
-      if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));
-      if (filters.maxPrice !== undefined) params.set("maxPrice", String(filters.maxPrice));
-      if (filters.facility) params.set("facility", filters.facility);
-      if (filters.accessibility) params.set("accessibility", filters.accessibility);
+      if (filters.q?.trim()) params.set("q", filters.q.trim().slice(0, 120));
+      if (filters.category?.trim()) params.set("category", filters.category.trim().slice(0, 120));
+      if (filters.kind === "attraction" || filters.kind === "tourism_village") {
+        params.set("kind", filters.kind);
+      }
+      if (filters.location?.trim()) params.set("location", filters.location.trim().slice(0, 120));
+      if (filters.minPrice !== undefined && Number.isFinite(filters.minPrice)) {
+        params.set("minPrice", String(Math.max(0, Math.round(filters.minPrice))));
+      }
+      if (filters.maxPrice !== undefined && Number.isFinite(filters.maxPrice)) {
+        params.set("maxPrice", String(Math.max(0, Math.round(filters.maxPrice))));
+      }
+      if (filters.facility?.trim()) params.set("facility", filters.facility.trim().slice(0, 120));
+      if (filters.accessibility?.trim()) {
+        params.set("accessibility", filters.accessibility.trim().slice(0, 120));
+      }
       if (filters.openNow !== undefined) params.set("openNow", String(filters.openNow));
-      if (filters.page) params.set("page", String(filters.page));
-      if (filters.limit) params.set("limit", String(filters.limit));
+      if (filters.page && Number.isFinite(filters.page)) {
+        params.set("page", String(Math.max(1, Math.round(filters.page))));
+      }
+      if (filters.limit && Number.isFinite(filters.limit)) {
+        params.set("limit", String(Math.min(100, Math.max(1, Math.round(filters.limit)))));
+      }
       const qs = params.toString();
       try {
-        return await request<DestinationListResponse>(`/api/v1/destinations${qs ? `?${qs}` : ""}`);
+        const res = await request<DestinationListResponse>(
+          `/api/v1/destinations${qs ? `?${qs}` : ""}`
+        );
+        return mergeWithExtraDestinations(res, filters);
       } catch (err) {
-        if (isBackendOfflineError(err)) return demoListDestinations(filters);
+        if (isBackendOfflineError(err)) {
+          return mergeWithExtraDestinations(demoListDestinations(filters), filters);
+        }
         throw err;
       }
     },
     getBySlug: async (slug: string) => {
+      const extra = getExtraDestinationBySlug(slug);
+      if (extra) return extra;
       try {
         return await request<Destination>(`/api/v1/destinations/${encodeURIComponent(slug)}`);
       } catch (err) {
@@ -388,22 +415,112 @@ export const api = {
 
   recommendations: {
     recommend: async (prefs: TravelPreferences) => {
+      const safeInterests = Array.from(
+        new Set(
+          (prefs.interests ?? []).filter((s) =>
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)
+          )
+        )
+      ).slice(0, 10);
+      const safePrefs: TravelPreferences = {
+        interests: safeInterests.length > 0 ? safeInterests : ["cagar-budaya"],
+        maxBudgetIdr: Math.max(
+          0,
+          Number.isFinite(prefs.maxBudgetIdr) ? Math.round(prefs.maxBudgetIdr) : 50000
+        ),
+        maxDurationMinutes: Math.min(
+          10080,
+          Math.max(
+            1,
+            Number.isFinite(prefs.maxDurationMinutes)
+              ? Math.round(prefs.maxDurationMinutes)
+              : 240
+          )
+        ),
+        accessibilityRequirements: Array.from(
+          new Set(
+            (prefs.accessibilityRequirements ?? [])
+              .map((a) => a.trim())
+              .filter((a) => a.length > 0 && a.length <= 80)
+          )
+        ).slice(0, 20),
+        limit: Math.min(
+          20,
+          Math.max(1, Number.isFinite(prefs.limit) ? Math.round(prefs.limit!) : 12)
+        ),
+      };
+
       try {
-        return await request<RecommendationResponse>("/api/v1/recommendations", {
+        const res = await request<RecommendationResponse>("/api/v1/recommendations", {
           method: "POST",
-          body: JSON.stringify(prefs),
+          body: JSON.stringify(safePrefs),
         });
+        const existingSlugs = new Set(
+          res.recommendations.map((r) => r.destination.slug)
+        );
+        const extraRecs = scoreExtraRecommendations(safePrefs, existingSlugs);
+        const merged = [...res.recommendations, ...extraRecs]
+          .sort((a, b) => b.score - a.score)
+          .slice(0, safePrefs.limit ?? 12);
+        return {
+          ...res,
+          count: merged.length,
+          recommendations: merged,
+        };
       } catch (err) {
-        if (isBackendOfflineError(err)) return demoRecommend(prefs);
+        if (isBackendOfflineError(err)) {
+          const fallback = demoRecommend(safePrefs);
+          const existingSlugs = new Set(
+            fallback.recommendations.map((r) => r.destination.slug)
+          );
+          const extraRecs = scoreExtraRecommendations(safePrefs, existingSlugs);
+          const merged = [...fallback.recommendations, ...extraRecs]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, safePrefs.limit ?? 12);
+          return {
+            ...fallback,
+            count: merged.length,
+            recommendations: merged,
+          };
+        }
         throw err;
       }
     },
   },
 
   itineraries: {
-    list: () => request<{ items: ItinerarySummary[] }>("/api/v1/itineraries"),
-    get: (id: string) =>
-      request<ItineraryDetail>(`/api/v1/itineraries/${encodeURIComponent(id)}`),
+    list: async () => {
+      const res = await request<{ items: ItinerarySummary[] }>("/api/v1/itineraries");
+      return {
+        items: res.items.map((item) => ({
+          ...item,
+          stopCount:
+            Number(item.stopCount ?? 0) +
+            getExtraStopsForItinerary(item.id, 1).length,
+        })),
+      };
+    },
+    get: async (id: string) => {
+      const detail = await request<ItineraryDetail>(
+        `/api/v1/itineraries/${encodeURIComponent(id)}`
+      );
+      const extraStops = getExtraStopsForItinerary(id, detail.stops.length + 1);
+      if (extraStops.length === 0) return detail;
+      const allStops = [...detail.stops, ...extraStops];
+      const costKnown = allStops.every((s) => s.ticketPriceIdr !== null);
+      const durationKnown = allStops.every((s) => s.visitDurationMinutes !== null);
+      return {
+        ...detail,
+        stops: allStops,
+        estimatesComplete: costKnown && durationKnown,
+        totalEstimatedCostIdr: costKnown
+          ? allStops.reduce((sum, s) => sum + Number(s.ticketPriceIdr ?? 0), 0)
+          : null,
+        totalDurationMinutes: durationKnown
+          ? allStops.reduce((sum, s) => sum + Number(s.visitDurationMinutes ?? 0), 0)
+          : null,
+      };
+    },
     create: (payload: {
       title: string;
       startDate?: string | null;
@@ -432,18 +549,31 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
-    delete: (id: string) =>
-      request<void>(`/api/v1/itineraries/${encodeURIComponent(id)}`, {
+    delete: async (id: string) => {
+      await request<void>(`/api/v1/itineraries/${encodeURIComponent(id)}`, {
         method: "DELETE",
-      }),
-    replaceStops: (id: string, destinationIds: string[]) =>
-      request<{ updated: boolean; stopCount: number }>(
+      });
+      saveExtraStopsForItinerary(id, []);
+    },
+    replaceStops: async (id: string, destinationIds: string[]) => {
+      const uniqueIds = Array.from(new Set(destinationIds));
+      const backendIds = uniqueIds
+        .filter((dId) => !isCuratedDestinationId(dId) && dId.length <= 36)
+        .slice(0, 30);
+      const curatedIds = uniqueIds.filter((dId) => isCuratedDestinationId(dId));
+      saveExtraStopsForItinerary(id, curatedIds);
+      const res = await request<{ updated: boolean; stopCount: number }>(
         `/api/v1/itineraries/${encodeURIComponent(id)}/stops`,
         {
           method: "PUT",
-          body: JSON.stringify({ destinationIds }),
+          body: JSON.stringify({ destinationIds: backendIds }),
         }
-      ),
+      );
+      return {
+        ...res,
+        stopCount: backendIds.length + curatedIds.length,
+      };
+    },
   },
 
   staff: {
