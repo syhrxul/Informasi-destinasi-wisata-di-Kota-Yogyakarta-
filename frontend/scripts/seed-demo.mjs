@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:3001/api/v1";
+const BASE_URL = process.env.API_BASE_URL || "http://localhost:3001/api/v1";
 
 const DEFAULT_HOURS = {
   monday: [{ open: "08:00", close: "17:00" }],

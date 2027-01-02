@@ -115,3 +115,57 @@ Dokumen proyek lainnya memberikan target awal seperti waktu respons rekomendasi 
 | 25523253 | Amadeus Dharma Akbarindra | Anggota |
 | 25523065 | Muhammad Ziaul Haq | Anggota |
 | 25523064 | Syahrul Imtikhan Ahmad | Anggota |
+
+## Menjalankan dengan Docker (Next.js + MariaDB + nginx + Nagios)
+
+Seluruh backend bisa dijalankan lewat Docker Compose: `web` (nginx reverse proxy),
+`app` (Next.js API), `db` (MariaDB 11.4), dan `nagios` (monitoring).
+
+```bash
+git clone https://github.com/syhrxul/Informasi-destinasi-wisata-di-Kota-Yogyakarta-.git
+cd Informasi-destinasi-wisata-di-Kota-Yogyakarta-
+cp .env.example .env
+# isi DB_PASSWORD, DB_ROOT_PASSWORD, NAGIOS_PASS, dan APP_ENCRYPTION_KEY (openssl rand -hex 32)
+docker compose up -d --build
+```
+
+| Service | Image | Port host | Keterangan |
+|---|---|---|---|
+| `web` | `nginx:1.27-alpine` | `8080 -> 80` | reverse proxy ke `app:3010` |
+| `app` | build `./backend` | internal `3010` | Next.js 16; migrasi database otomatis saat start |
+| `db` | `mariadb:11.4` | internal `3306` | volume `db_data`, network `backend` (internal) |
+| `nagios` | `jasonrivers/nagios` | `8081 -> 80` | UI di `/nagios`, login dari `NAGIOS_USER` / `NAGIOS_PASS` |
+
+Verifikasi:
+
+```bash
+curl -s http://localhost:8080/api/v1/health          # {"status":"ok","checks":{"database":"ok"}}
+# Nagios: http://localhost:8081/nagios
+```
+
+Berkas yang dipakai: `docker-compose.yml`, `backend/Dockerfile`, `backend/.dockerignore`,
+`docker/nginx/default.conf`, `docker/nagios/jogjaloka.cfg`, `docker/nagios/localhost.cfg`,
+dan `.env.example`. Nagios memantau tiga host: `web-server` (nginx),
+`app-server` (Next.js API), `db-server` (MariaDB), ditambah service default `localhost`.
+
+Isi akun admin + data contoh (opsional, setelah stack jalan):
+
+```bash
+# 1) administrator pertama
+docker compose exec -e ADMIN_BOOTSTRAP_EMAIL=admin@jogjawisata.local \
+  -e 'ADMIN_BOOTSTRAP_PASSWORD=AdminJogja2026!' app node scripts/create-admin.mjs
+
+# 2) seed destinasi contoh lewat API (jalankan dari laptop, butuh Node 18+)
+API_BASE_URL=http://localhost:8080/api/v1 node frontend/scripts/seed-demo.mjs
+```
+
+Catatan:
+
+- Container `app` memakai `NODE_ENV=production`, sehingga cookie sesi bertanda `Secure` —
+  login lewat `http://localhost:<port>` tetap jalan di browser modern, tetapi akses dari
+  IP LAN (`http://192.168.x.x:8080`) tidak akan menyimpan cookie. Untuk akses LAN pakai
+  reverse proxy HTTPS.
+- Image `jasonrivers/nagios` hanya tersedia untuk amd64; di laptop Apple Silicon berjalan
+  lewat emulasi (lebih lambat saat start).
+- Reset total (hapus volume database): `docker compose down -v`
+- Log aplikasi: `docker compose logs -f app`
